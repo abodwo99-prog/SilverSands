@@ -1,0 +1,12 @@
+# إعدادات نشر الـ Edge Functions (للـ CLI). من الـ Dashboard: نفس الإعداد = زر "Verify JWT" على كل دالة.
+[functions.qr-auth]
+verify_jwt = false   # تسجيل الدخول بالـ QR بيتنادى قبل ما المستخدم يبقى عنده جلسة
+
+[functions.admin-users]
+verify_jwt = true
+
+[functions.daily-report]
+verify_jwt = true
+
+[functions.send-push]
+verify_jwt = true    # الـ webhook بيبعت service key

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>طلب أوردر — ORA Soft Services</title>
+<style>
+:root{--ink:#1d2a3a;--dim:#66758a;--line:#dde4ee;--bg:#eef3f9;--card:#fff;--brand:#2f6fd0;--brand-d:#2457a8;--ok:#1f9d57;--warn:#d98a14;--bad:#d64545;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{overflow-x:hidden}
+body{margin:0;background:linear-gradient(180deg,#dfe9f6 0,#eef3f9 220px);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;line-height:1.7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 14px 40px}
+.head{display:flex;align-items:center;gap:12px;margin:6px 2px 14px}
+.logo{width:46px;height:46px;border-radius:13px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px;flex:none}
+.head h1{margin:0;font-size:19px;line-height:1.35}
+.head p{margin:0;font-size:12.5px;color:var(--dim)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 2px 14px rgba(30,50,90,.07)}
+.card h2{margin:0 0 10px;font-size:15px}
+.rule{background:#fff8e6;border:1px solid #f1dfae;color:#6b4e00;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+label.f{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+label.f small{font-weight:400;color:var(--dim)}
+input[type=text],input[type=tel],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fbfdff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);background:#fff}
+textarea{min-height:76px;resize:vertical}
+.msg{margin-top:8px;font-size:13px;border-radius:10px;padding:8px 11px;display:none}
+.msg.free{display:block;background:#e8f7ee;color:#14693a}
+.msg.full{display:block;background:#fdeceb;color:#a12a2a}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--brand)}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer;font-weight:700;background:#fff;font-size:14px}
+.seg input{display:none}
+.seg input:checked+span{color:var(--brand-d)}
+.seg label:has(input:checked){border-color:var(--brand);background:#eef4ff}
+.notes{margin:0;padding:0;list-style:none;font-size:13.5px}
+.notes li{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.notes li:last-child{border-bottom:0}
+.notes b.n{flex:none;width:23px;height:23px;border-radius:50%;background:#e9efff;color:var(--brand-d);display:grid;place-items:center;font-size:12px;margin-top:2px}
+.notes .must{color:var(--bad);font-weight:800}
+.ack{display:flex;gap:10px;align-items:flex-start;margin-top:12px;background:#f3f7ff;border-radius:12px;padding:11px;font-size:13.5px;font-weight:700;cursor:pointer}
+.ack input{width:20px;height:20px;margin-top:3px;accent-color:var(--brand);flex:none}
+button.go{width:100%;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:800;font-size:16.5px;padding:14px;border-radius:14px;cursor:pointer}
+button.go:disabled{opacity:.55;cursor:default}
+.err{color:var(--bad);font-size:13.5px;margin-top:10px;display:none;font-weight:700}
+.hp{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.done{text-align:center;padding:26px 16px}
+.done .ico{font-size:46px}
+.done h2{font-size:19px;margin:8px 0}
+.done p{margin:6px 0;font-size:14.5px}
+.done .box{background:#f3f7ff;border-radius:12px;padding:10px;margin:12px 0;font-size:13.5px;text-align:right}
+.done.warn .box{background:#fff6e5}
+.done.block{padding:30px 18px}
+.done.block h2{color:var(--bad)}
+.done.block .why{background:#fff6e5;border-radius:12px;padding:12px;margin:14px 0;font-size:14.5px;line-height:1.9}
+.choice{display:block;width:100%;text-align:right;border:2px solid var(--line);background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;font:inherit;cursor:pointer;color:var(--ink)}
+.choice:hover{border-color:var(--brand)}
+.choice b{display:block;font-size:17px;margin-bottom:2px}
+.choice span{font-size:13px;color:var(--dim)}
+.editbar{background:#eef4ff;border:1px solid #cfe0ff;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.link{color:var(--brand-d);font-weight:700;cursor:pointer;background:none;border:0;font:inherit;text-decoration:underline;margin-top:6px}
+
+.trk{margin-top:16px;border-top:1px solid #e6e1d3;padding-top:14px}
+.trk .tt{font-weight:800;font-size:14px;margin-bottom:10px}
+.trk .stp{display:flex;gap:12px;position:relative;padding-bottom:18px}
+.trk .stp:last-child{padding-bottom:0}
+.trk .stp:not(:last-child)::before{content:"";position:absolute;right:11px;top:24px;bottom:0;width:3px;background:#d9d4c4;border-radius:2px}
+.trk .stp.done:not(:last-child)::before{background:#549C42}
+.trk .dot{flex:0 0 25px;height:25px;border-radius:50%;background:#d9d4c4;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;z-index:1}
+.trk .stp.done .dot{background:#549C42}
+.trk .stp.cur .dot{background:#549C42;box-shadow:0 0 0 5px rgba(84,156,66,.25)}
+.trk .stp.bad .dot{background:#d64545;box-shadow:0 0 0 5px rgba(214,69,69,.2)}
+.trk .stp.warn .dot{background:#d98a00;box-shadow:0 0 0 5px rgba(217,138,0,.22)}
+.trk .lb{font-size:14px;font-weight:700;color:#8a8574}
+.trk .stp.done .lb,.trk .stp.cur .lb{color:#1b2430}
+.trk .stp.bad .lb{color:#b3261e}.trk .stp.warn .lb{color:#9a6200}
+.trk .sb{font-size:12.5px;color:#66758a;margin-top:2px;line-height:1.7}
+.trk .tm{font-size:11.5px;color:#7a8696;margin-top:2px}
+.trk .edt{margin-top:14px;text-align:center;font-size:12.5px;color:#66758a}
+.trk .edt button{background:none;border:0;color:#2f6fed;font:700 12.5px inherit;text-decoration:underline;cursor:pointer;padding:4px}
+.trk .ph{margin-top:8px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="logo">ORA</div>
+    <div><h1>طلب أوردر</h1><p>قسم Soft Services — ORA Property Management</p></div>
+  </div>
+
+  <div id="startView">
+    <button class="choice" id="chNew" type="button"><b>🆕 طلب جديد</b><span>احجز أوردر جديد لوحدتك</span></button>
+    <button class="choice" id="chEdit" type="button"><b>✏️ مراجعة وتعديل طلب</b><span>عندك رقم طلب؟ تابع حالته</span></button>
+  </div>
+
+  <div id="lookupView" style="display:none">
+    <div class="card">
+      <h2>تتبّع طلب</h2>
+      <label class="f" for="lkRef">رقم الطلب</label>
+      <input type="tel" id="lkRef" inputmode="numeric" placeholder="مثال: 12">
+      <div class="err" id="lkErr"></div>
+      <button class="go" id="lkGo" type="button" style="margin-top:14px">تتبّع الطلب</button>
+      <div id="trk" style="display:none"></div>
+      <div style="text-align:center"><button class="link" id="lkBack" type="button">رجوع</button></div>
+    </div>
+  </div>
+
+  <div id="formView" style="display:none">
+    <div id="editBar" class="editbar" style="display:none"></div>
+
+    <div class="card" id="hwCard">
+      <h2>هل هناك أعمال صيانة متبقية؟</h2>
+      <div class="seg">
+        <label><input type="radio" name="hw" value="1"><span>نعم، فيه أعمال صيانة</span></label>
+        <label><input type="radio" name="hw" value="0"><span>لا يوجد</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>بيانات طالب الخدمة</h2>
+      <label class="f" for="nm">الاسم</label>
+      <input type="text" id="nm" maxlength="60" placeholder="اسم طالب الخدمة" autocomplete="name">
+      <label class="f" for="ph">رقم الواتس</label>
+      <input type="tel" id="ph" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel">
+    </div>
+
+    <div class="card">
+      <h2>الطلب</h2>
+      <label class="f" for="want">الخدمة المطلوبة</label>
+      <textarea id="want" maxlength="400" placeholder="اكتب الخدمة المطلوبة بالتفصيل"></textarea>
+      <label class="f" for="unit">رقم الوحدة</label>
+      <input type="text" id="unit" maxlength="40" placeholder="مثال: E2-J1-G-3" autocomplete="off">
+      <label class="f" for="d">التاريخ المطلوب</label>
+      <input type="date" id="d">
+      <div id="dayMsg" class="msg"></div>
+      <div id="chipsBox" style="display:none"><div style="font-size:12.5px;color:var(--dim);margin-top:10px">أقرب أيام متاحة:</div><div class="chips" id="chips"></div></div>
+      <label class="f" for="tm">الميعاد المطلوب <small>(في حالة الإمكان)</small></label>
+      <select id="tm">
+        <option value="">أي وقت خلال اليوم</option>
+        <option>من 9 ص إلى 11 ص</option>
+        <option>من 11 ص إلى 1 م</option>
+        <option>من 1 م إلى 3 م</option>
+        <option>من 3 م إلى 5 م</option>
+      </select>
+      <label class="f">التأكيد على تحضير المفتاح معاك لضمان الوقت</label>
+      <div class="seg">
+        <label><input type="radio" name="key" value="1"><span>أؤكد، المفتاح معايا</span></label>
+        <label><input type="radio" name="key" value="0"><span>لأ</span></label>
+      </div>
+      <label class="f" for="note">ملاحظات أخرى <small>(اختياري)</small></label>
+      <textarea id="note" maxlength="400" placeholder="أي ملاحظات تانية"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ تنبيهات هامة</h2>
+      <ul class="notes">
+        <li><b class="n">1</b><span>التأكد من <b>عدم وجود مخلفات بناء</b> بالوحدة.</span></li>
+        <li><b class="n">2</b><span><span class="must">تحضير المفتاح مع الشخص طالب الخدمة (ضروري).</span></span></li>
+        <li><b class="n">3</b><span>لا توجد أوردرات VIP، ويجب التنبيه على كل العملاء أن هناك قسمًا يعتمد على <b>جداول ونظام عمل</b> يجب الرجوع إليه في البداية.</span></li>
+        <li><b class="n">4</b><span><b>عدم التعامل مباشرة مع مقدم الخدمة</b> لتفادي أي عدم تنسيق أو سوء فهم، وبالتالي <b>عدم مسئولية القسم</b> عن أي من هذه الاتفاقات.</span></li>
+      </ul>
+      <label class="ack"><input type="checkbox" id="ack"><span>قرأت التنبيهات أعلاه وأوافق عليها.</span></label>
+    </div>
+
+    <input class="hp" type="text" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="go" id="go" type="button">إرسال الطلب</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="blockView" style="display:none">
+    <div class="card done block">
+      <div class="ico">🛠️</div>
+      <h2>عذرًا</h2>
+      <div class="why">يجب الانتهاء من أعمال الصيانة أولًا داخل الوحدة لضمان أفضل جودة.<br>وللعلم، دائمًا فريق النظافة آخر فريق في دخول أي أعمال.</div>
+      <p><b>شكرًا</b></p>
+      <button class="link" id="backBtn" type="button">رجوع وتعديل الإجابة</button>
+    </div>
+  </div>
+
+  <div id="doneView" style="display:none"></div>
+</div>
+
+<script>
+(function(){
+  var URL_='https://ipxouxitkclfmkqpizms.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlweG91eGl0a2NsZm1rcXBpem1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mzc2MzAsImV4cCI6MjExMjMxMzYzMH0.5Ykca5ubUfOOg1hFe7bv3BMCJhhcyee7QZ5tuIl4GPE';
+  var $=function(i){return document.getElementById(i)};
+  var booked={}; var bookedLoaded=false;
+  function cairoToday(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()); }
+  function addDays(s,n){ var d=new Date(s+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+  function fmt(s){ try{ return new Date(s+'T12:00:00Z').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}); }catch(e){ return s; } }
+  function rpc(name,body){
+    var h={'Content-Type':'application/json','apikey':KEY}; if(KEY.slice(0,3)==='eyJ') h['Authorization']='Bearer '+KEY;
+    return fetch(URL_+'/rest/v1/rpc/'+name,{method:'POST',headers:h,body:JSON.stringify(body)}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j&&j.message)||'خطأ'); return j; }); });
+  }
+  var mode='new', editRef=0, editPhone='', today=cairoToday(), minD=addDays(today,1), maxD=addDays(today,60);
+  $('d').min=minD; $('d').max=maxD;
+
+  function updateDay(){
+    var v=$('d').value, m=$('dayMsg'); m.className='msg'; m.style.display='';
+    if(!v){ m.className='msg'; m.textContent=''; return; }
+    if(v<minD||v>maxD){ m.className='msg full'; m.textContent='اختار يوم من بكرة لحد 60 يوم قدام.'; return; }
+    if(!bookedLoaded){ m.className='msg'; m.textContent=''; return; }
+    if(booked[v]){ m.className='msg full'; m.textContent='اليوم ده كله مليان ومحجوز في أوردرات تانية. تقدر تكمّل الطلب، وهيتم المراجعة والرد عليك عن طريق الواتس.'; }
+    else { m.className='msg free'; m.textContent='✅ اليوم متاح — '+fmt(v); }
+  }
+  function drawChips(){
+    var out=[], d=minD; for(var i=0;i<60&&out.length<6;i++){ if(!booked[d]) out.push(d); d=addDays(d,1); }
+    $('chips').innerHTML=''; out.forEach(function(x){ var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=fmt(x); b.onclick=function(){ $('d').value=x; updateDay(); }; $('chips').appendChild(b); });
+    $('chipsBox').style.display=out.length?'block':'none';
+  }
+  rpc('public_req_booked',{p_from:minD,p_to:maxD}).then(function(arr){ (arr||[]).forEach(function(x){ booked[x]=1; }); bookedLoaded=true; updateDay(); drawChips(); }).catch(function(){ bookedLoaded=false; });
+  $('d').addEventListener('change',updateDay);
+
+  // ===== أول شاشة: طلب جديد / مراجعة وتعديل طلب =====
+  function show(id){ ['startView','lookupView','formView','blockView','doneView'].forEach(function(x){ $(x).style.display=(x===id)?'block':'none'; }); window.scrollTo(0,0); }
+  $('chNew').onclick=function(){ mode='new'; $('editBar').style.display='none'; $('hwCard').style.display=''; $('ph').disabled=false; $('go').textContent='إرسال الطلب'; show('formView'); };
+  $('chEdit').onclick=function(){ show('lookupView'); };
+  $('lkBack').onclick=function(){ show('startView'); };
+  function lkErr(t){ var e=$('lkErr'); e.textContent=t; e.style.display=t?'block':'none'; }
+  var STL={pending:'قيد المراجعة',waitlist:'قيد المراجعة (اليوم محجوز)',approved:'مقبول',rejected:'مرفوض',cancelled:'ملغي'};
+  var trkRef=0;
+  var STEPS=['تم استلام الطلب','قيد المراجعة','مجدول','جاري العمل','تم الانتهاء'];
+  function fdt(iso){
+    if(!iso) return '';
+    try{ var d=new Date(iso); if(isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true});
+    }catch(e){ return ''; }
+  }
+  function drawTrack(r){
+    var idx={review:1,scheduled:2,in_progress:3,completed:4,postponed:2,rejected:1,cancelled:1}[r.stage]; if(idx===undefined) idx=1;
+    var sub={}; 
+    sub[0]='تم تسجيل طلبك رقم #'+r.ref;
+    sub[1]= r.waitlist ? 'اليوم محجوز في أوردرات تانية — طلبك في قائمة الانتظار وهنرد عليك على الواتس' : 'الإدارة بتراجع طلبك وهنرد عليك على الواتس';
+    sub[2]= r.date ? ('الأوردر متجدول يوم '+fmt(r.date)) : 'الأوردر اتجدول';
+    sub[3]='الفريق شغال على طلبك دلوقتي';
+    sub[4]='تم الانتهاء من الطلب ✅';
+    var h='<div class="trk"><div class="tt">حالة الطلب #'+r.ref+'</div>';
+    for(var i=0;i<STEPS.length;i++){
+      var cls='', mark=String(i+1), lb=STEPS[i], note='';
+      if(i<idx||(r.stage==='completed'&&i<=idx)){ cls='done'; mark='✓'; }
+      if(i===idx){
+        if(r.stage==='rejected'){ cls='bad'; mark='✕'; lb='مرفوض'; note=(r.reason?('السبب: '+r.reason+'. '):'')+(r.suggested_date?('الميعاد المقترح من الإدارة: '+fmt(r.suggested_date)+'. '):'')+'تقدر تعمل طلب جديد.'; }
+        else if(r.stage==='cancelled'){ cls='bad'; mark='✕'; lb='تم إلغاء الطلب'; note=(r.reason?('السبب: '+r.reason+'. '):'')+'تقدر تعمل طلب جديد.'; }
+        else if(r.stage==='postponed'){ cls='warn'; mark='!'; lb='مجدول — اتأجل'; note=(r.reason?('السبب: '+r.reason+'. '):'')+'هنتواصل معاك على الواتس لتحديد ميعاد جديد.'; }
+        else if(r.stage==='completed'){ cls='done'; mark='✓'; note=sub[4]; }
+        else { cls='cur'; note=sub[i]; }
+      } else if(i<idx && sub[i] && i===0){ note=sub[0]; }
+      var T=r.times||{}, when={0:T.received,1:T.received,2:T.decided,3:T.in_progress,4:T.completed}[i];
+      if(i===idx){ if(r.stage==='rejected') when=T.decided; else if(r.stage==='cancelled') when=T.cancelled||T.decided; else if(r.stage==='postponed') when=T.postponed||T.decided; }
+      if(i>idx) when=null;
+      var tm=fdt(when);
+      h+='<div class="stp '+cls+'"><div class="dot">'+mark+'</div><div><div class="lb">'+lb+'</div>'+(note?'<div class="sb">'+note+'</div>':'')+(tm?'<div class="tm">📅 '+tm+'</div>':'')+'</div></div>';
+    }
+    var edt='';
+    if(r.edit_pending) edt='فيه طلب تعديل على الطلب ده لسه تحت المراجعة — استنى الرد على الواتس.';
+    else if(r.can_edit) edt='<button id="trkEdit" type="button">✏️ لو حابب تعدل</button>'+(r.stage==='scheduled'?'<div style="font-size:11.5px;margin-top:2px">التعديل متاح طول ما الأوردر لسه مجدول</div>':'');
+    else if(r.stage==='rejected'||r.stage==='cancelled') edt='';
+    else edt='مش هتقدر تعدل في المرحلة الحالية';
+    h+='<div class="edt">'+edt+'</div>';
+    h+='<div class="ph" id="trkPhBox"><label class="f" for="lkPh">رقم الواتس اللي اتسجّل بيه الطلب (للتأكد إنك صاحب الطلب)</label><input type="tel" id="lkPh" inputmode="tel" placeholder="01xxxxxxxxx"><div class="err" id="lkErr2"></div><button class="go" id="lkVerify" type="button" style="margin-top:10px">متابعة للتعديل</button></div></div>';
+    $('trk').innerHTML=h; $('trk').style.display='block';
+    var be=$('trkEdit'); if(be) be.onclick=function(){ $('trkPhBox').style.display='block'; be.style.display='none'; var p=$('lkPh'); if(p) p.focus(); };
+    var vb=$('lkVerify'); if(vb) vb.onclick=lkVerify;
+  }
+  $('lkGo').onclick=function(){
+    lkErr(''); $('trk').style.display='none'; var ref=parseInt($('lkRef').value.replace(/\D/g,''),10);
+    if(!ref) return lkErr('اكتب رقم الطلب');
+    $('lkGo').disabled=true; $('lkGo').textContent='جارٍ البحث...';
+    rpc('public_req_track',{p_ref:ref}).then(function(r){
+      $('lkGo').disabled=false; $('lkGo').textContent='تتبّع الطلب';
+      if(!r||!r.ok) return lkErr((r&&r.msg)||'مفيش طلب بالرقم ده');
+      trkRef=r.ref; drawTrack(r);
+    }).catch(function(){ $('lkGo').disabled=false; $('lkGo').textContent='تتبّع الطلب'; lkErr('تعذّر الاتصال — جرّب تاني'); });
+  };
+  function lkVerify(){
+    var e2=$('lkErr2'); function err2(t){ e2.textContent=t; e2.style.display=t?'block':'none'; }
+    err2(''); var ref=trkRef, ph=$('lkPh').value.trim();
+    if(ph.replace(/\D/g,'').length<10) return err2('اكتب رقم الواتس صح');
+    $('lkVerify').disabled=true; $('lkVerify').textContent='جارٍ التحقق...';
+    rpc('public_req_lookup',{p_ref:ref,p_phone:ph}).then(function(r){
+      $('lkVerify').disabled=false; $('lkVerify').textContent='متابعة للتعديل';
+      if(!r||!r.ok) return err2((r&&r.msg)||'رقم الواتس مش مطابق للطلب ده');
+      if(r.status==='rejected'||r.status==='cancelled') return err2('الطلب ده اتقفل — اعمل طلب جديد.');
+      if(r.edit_pending) return err2('فيه طلب تعديل على الطلب ده لسه تحت المراجعة — استنى الرد على الواتس.');
+      var approved=(r.status==='approved');
+      mode='edit'; editRef=r.ref; editPhone=ph;
+      $('nm').value=r.name||''; $('ph').value=ph; $('ph').disabled=true; $('want').value=r.want||''; $('unit').value=r.unit||''; $('d').value=(r.date&&r.date>=minD)?r.date:''; $('note').value=r.note||'';
+      $('tm').value=r.time||''; var kr=document.querySelector('input[name=key][value="'+(r.key_bring===false?'0':'1')+'"]'); if(kr) kr.checked=true;
+      var bar='✏️ بتعدّل الطلب <b>#'+r.ref+'</b> (الحالة: '+(STL[r.status]||r.status)+'). ';
+      bar+= approved ? 'الطلب مقبول ومجدول، فالتعديل بيتبعت للإدارة للموافقة والأوردر الحالي يفضل زي ما هو لحد الموافقة.' : 'الطلب لسه تحت المراجعة فالتعديل بيتطبق على طول.';
+      if(r.edit_result==='rejected') bar+='<br>⚠️ طلب التعديل السابق اترفض'+(r.edit_result_note?(': '+r.edit_result_note):'')+'.';
+      if(r.edit_result==='approved') bar+='<br>✅ طلب التعديل السابق اتقبل'+(r.edit_result_note?(': '+r.edit_result_note):'')+'.';
+      $('editBar').innerHTML=bar; $('editBar').style.display='block';
+      $('hwCard').style.display='none'; $('go').textContent= approved ? 'إرسال طلب التعديل' : 'حفظ التعديل'; updateDay(); show('formView');
+    }).catch(function(){ $('lkVerify').disabled=false; $('lkVerify').textContent='متابعة للتعديل'; err2('تعذّر الاتصال — جرّب تاني'); });
+  }
+
+  // لو فيه أعمال صيانة متبقية: نقفل الشاشة ونطلّع الرسالة
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=hw]'),function(r){ r.addEventListener('change',function(){
+    if(this.value==='1'&&this.checked){ $('formView').style.display='none'; $('blockView').style.display='block'; window.scrollTo(0,0); }
+  }); });
+  $('backBtn').onclick=function(){
+    var yes=document.querySelector('input[name=hw][value="1"]'); if(yes) yes.checked=false;
+    $('blockView').style.display='none'; $('formView').style.display='block'; window.scrollTo(0,0);
+  };
+
+  document.addEventListener('input',function(){ if($('err').style.display==='block') $('err').style.display='none'; });
+  document.addEventListener('change',function(){ if($('err').style.display==='block') $('err').style.display='none'; });
+  function showErr(t){ var e=$('err'); e.textContent=t; e.style.display=t?'block':'none'; if(t) e.scrollIntoView({block:'center',behavior:'smooth'}); }
+  $('go').onclick=function(){
+    showErr('');
+    var d=$('d').value, unit=$('unit').value.trim(), nm=$('nm').value.trim(), ph=$('ph').value.trim(), want=$('want').value.trim();
+    var hwEl=document.querySelector('input[name=hw]:checked'), keyEl=document.querySelector('input[name=key]:checked');
+    var dg=function(s){ return s.replace(/\D/g,''); };
+    if(mode==='new'){
+      if(!hwEl) return showErr('اختار: هل هناك أعمال صيانة متبقية؟');
+      if(hwEl.value==='1'){ $('formView').style.display='none'; $('blockView').style.display='block'; window.scrollTo(0,0); return; }
+    }
+    if(nm.length<2) return showErr('اكتب الاسم');
+    if(dg(ph).length<10) return showErr('اكتب رقم الواتس صح');
+    if(want.length<2) return showErr('اكتب الخدمة المطلوبة');
+    if(unit.length<2) return showErr('اكتب رقم الوحدة');
+    if(!d) return showErr('حدد التاريخ المطلوب');
+    if(d<minD||d>maxD) return showErr('اختار يوم من بكرة لحد 60 يوم قدام');
+    if(!keyEl) return showErr('أكّد تحضير المفتاح معاك لضمان الوقت');
+    var note=$('note').value.trim();
+    if(!$('ack').checked) return showErr('لازم توافق على التنبيهات الأول');
+    var label0=$('go').textContent; $('go').disabled=true; $('go').textContent='جارٍ الإرسال...';
+    var call = mode==='edit'
+      ? rpc('public_req_edit',{ p_ref:editRef, p_phone:editPhone, p_date:d, p_unit:unit, p_name:nm, p_want:want, p_key_bring:keyEl.value==='1', p_note:note, p_time:$('tm').value, p_ack:true, p_hp:$('hp').value })
+      : rpc('public_req_submit',{ p_date:d, p_unit:unit, p_name:nm, p_phone:ph, p_want:want, p_key_bring:keyEl.value==='1', p_has_works:false, p_works:[], p_note:note, p_time:$('tm').value, p_ack:true, p_hp:$('hp').value });
+    var label = label0;
+    call.then(function(r){
+      $('go').disabled=false; $('go').textContent=label;
+      if(!r||!r.ok){ showErr((r&&r.msg)||'تعذّر الإرسال — جرّب تاني'); return; }
+      if(mode==='edit') showEditDone(r,d,unit); else showDone(r,d,unit,ph);
+    }).catch(function(e){ $('go').disabled=false; $('go').textContent=label; try{ console.error('request',e); }catch(_){}
+      showErr(e&&e.name==='TypeError' ? 'تعذّر الاتصال — اتأكد من النت وجرّب تاني' : 'حصل خطأ أثناء إرسال الطلب — جرّب بعد شوية أو كلّم الإدارة'); });
+  };
+  function showEditDone(r,d,unit){
+    var v=$('doneView'), taken=!!r.full, applied=!!r.applied;
+    v.innerHTML='<div class=\"card done'+(taken?' warn':'')+'\"><div class=\"ico\">'+(taken?'📅':'✅')+'</div>'
+      +'<h2>'+(applied?'تم تعديل طلبك':'تم إرسال طلب التعديل')+'</h2>'
+      +(taken?'<p>اليوم الجديد محجوز في أوردرات تانية، لكن التعديل اتسجّل.</p>':'')
+      +'<div class=\"box\">رقم الطلب: <b>#'+editRef+'</b><br>الوحدة: <b></b><br>اليوم المطلوب بعد التعديل: <b>'+fmt(d)+'</b></div>'
+      +'<p><b>'+(applied?'هيتم الرد عليك عن طريق الواتس.':'هيتم المراجعة والرد عليك عن طريق الواتس.')+'</b></p>'
+      +(applied?'':'<p style=\"font-size:12.5px;color:#66758a\">الأوردر الحالي يفضل زي ما هو لحد الموافقة على التعديل.</p>')
+      +'<button class=\"link\" id=\"again\">رجوع للرئيسية</button></div>';
+    v.querySelector('.box b:nth-of-type(2)').textContent=unit;
+    show('doneView'); $('again').onclick=function(){ location.reload(); };
+  }
+  function showDone(r,d,unit,ph){
+    var full=!!r.full, v=$('doneView');
+    v.innerHTML='<div class="card done'+(full?' warn':'')+'"><div class="ico">'+(full?'📅':'✅')+'</div>'
+      +'<h2>'+(full?'اليوم ده كله مليان ومحجوز':'تم استلام طلبك')+'</h2>'
+      +(full?'<p>اليوم ده محجوز في أوردرات تانية، لكن طلبك اتسجّل.</p>':'')
+      +'<div class="box">رقم الطلب: <b>#'+(r.ref||'')+'</b><br>الوحدة: <b></b><br>اليوم المطلوب: <b>'+fmt(d)+'</b></div>'
+      +'<p><b>هيتم المراجعة والرد عليك عن طريق الواتس.</b></p>'
+      +'<p style="font-size:12.5px;color:#66758a">احتفظ برقم الطلب <b>#'+(r.ref||'')+'</b> لو حبيت تراجعه أو تطلب تعديله (من "مراجعة وتعديل طلب" بنفس رقم الواتس).</p>'
+      +'<p style="font-size:12.5px;color:#66758a">لا تتعامل مباشرة مع مقدم الخدمة قبل الرد.</p>'
+      +'<button class="link" id="again">طلب جديد</button></div>';
+    v.querySelector('.box b:nth-of-type(2)').textContent=unit;
+    $('formView').style.display='none'; v.style.display='block'; window.scrollTo(0,0);
+    $('again').onclick=function(){ location.reload(); };
+  }
+})();
+</script>
+</body>
+</html>
