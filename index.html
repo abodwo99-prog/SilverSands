@@ -365,6 +365,13 @@ body.glass:not(.on-login)::before{opacity:1 !important;filter:blur(22px) saturat
 body.glass:not(.on-login)::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,rgba(232,240,252,.50),rgba(238,244,254,.58) 45%,rgba(240,246,255,.66) 100%);}
 
+/* ===== Silversands photo background (blurred): strong on login, faint inside the app ===== */
+body::before,body.glass:not(.on-login)::before{background:url(bg.jpg) center/cover no-repeat !important;filter:none !important;transform:none !important;}
+body.on-login::before{opacity:1 !important;}
+body:not(.on-login)::before,body.glass:not(.on-login)::before{opacity:.22 !important;}
+body.on-login::after{background:linear-gradient(180deg,rgba(14,40,80,.22),rgba(14,40,80,.50)) !important;}
+body.glass:not(.on-login)::after{background:linear-gradient(180deg,rgba(245,247,251,.55),rgba(245,247,251,.65)) !important;}
+
 
 .fv-ov{position:fixed;inset:0;z-index:9000;background:#0b1220;color:#fff;display:flex;flex-direction:column;}
 .fv-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;}
