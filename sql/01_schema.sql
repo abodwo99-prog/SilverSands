@@ -402,6 +402,7 @@ create table if not exists public.supplier_invoices (
   paid_at timestamptz,
   photo text,
   phase text default 'عام',
+  invoice_no text,
   has_photo boolean generated always as (coalesce(length(photo),0) > 0) stored
 );
 

@@ -1028,11 +1028,11 @@ function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;',
 const DB_COLS={
   paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo,csat_score,csat_q1,csat_q2,csat_q3,csat_q4,csat_q5,csat_q6,csat_avg,csat_comment,csat_by,csat_at',
   pest_control_requests:'id,unit_code,service_type,scheduled_date,scheduled_time,status,assigned_supervisor_id,notes,created_by,created_at,updated_at,price,payment_status,has_pay_photo',
-  supplier_invoices:'id,supplier_id,amount,discount,invoice_date,status,created_by,created_at,paid_at,phase,has_photo',
+  supplier_invoices:'id,supplier_id,amount,discount,invoice_date,status,created_by,created_at,paid_at,phase,has_photo,invoice_no',
   suppliers:'id,name,category,service_description,budget,created_by,created_at,has_contract',
   unit_notes:'id,delivery_unit_id,note,created_by,created_at,has_photo'
 };
-const DB_COLS_FALLBACK={ paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo' };
+const DB_COLS_FALLBACK={ supplier_invoices:'id,supplier_id,amount,discount,invoice_date,status,created_by,created_at,paid_at,phase,has_photo', paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo' };
 async function dbSelect(table, filters){
   const run=cols=>{ let q = sb.from(table).select(cols); if(filters) Object.keys(filters).forEach(k=>{ q = q.eq(k, filters[k]); }); return q; };
   let {data,error} = await run(DB_COLS[table]||'*');
@@ -3146,6 +3146,64 @@ async function ordersXlExport(month){
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),2000);
   return { n:list.length, styled:!!EX };
 }
+/* ============================= EOY ACCRUAL (الفواتير غير المدفوعة للمقاولين — للحسابات) ============================= */
+const ACCRUAL_PROJECT='Silversands', ACCRUAL_DEPT='Soft Services';
+function accrualRows(cutoff){
+  const sup=id=>S.suppliers.find(s=>s.id===id)||{};
+  return (S.supplierInvoices||[]).filter(i=>i.status!=='paid' && i.invoice_date && i.invoice_date<=cutoff).map(i=>{
+    const s=sup(i.supplier_id); const net=Number(i.amount||0)-Number(i.discount||0);
+    const phase=(i.phase&&i.phase!=='عام')?i.phase:'';
+    return { id:i.id, vendor:s.name||'-', project:ACCRUAL_PROJECT+(phase?' — '+phase:''), invNo:i.invoice_no||'', desc:((s.service_description||'').trim()||'-')+' — فاتورة بتاريخ '+i.invoice_date, amount:net, date:i.invoice_date };
+  }).sort((a,b)=>a.vendor.localeCompare(b.vendor,'en')||a.date.localeCompare(b.date));
+}
+function renderEoyAccrual(){
+  const m=S.modal; const rows=accrualRows(m.cutoff); const off=new Set(m.off||[]);
+  const sel=rows.filter(r=>!off.has(r.id)); const total=sel.reduce((s,r)=>s+r.amount,0);
+  return modalWrap('EOY Accrual — الفواتير غير المدفوعة', `
+    <div class="form-row"><label>الفواتير لحد تاريخ</label><input type="date" id="eoy-cutoff" value="${esc(m.cutoff)}"></div>
+    <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;line-height:1.8;">بيدخل هنا أي فاتورة حالتها <b>معلّقة</b> أو <b>تم رفعها للحسابات</b> (يعني لسه ما اتدفعتش). المبلغ = قيمة الفاتورة بعد الخصم. شيل العلامة عن أي فاتورة مش عايزها في الشيت.</p>
+    ${rows.length?`<div class="tbl-wrap" style="box-shadow:none;max-height:320px;overflow:auto;"><table><thead><tr><th></th><th>المورد</th><th>رقم الفاتورة</th><th>التاريخ</th><th>المبلغ</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td><input type="checkbox" data-eoy-row="${r.id}" ${off.has(r.id)?'':'checked'}></td><td>${esc(r.vendor)}</td><td>${esc(r.invNo||'-')}</td><td>${esc(r.date)}</td><td>${r.amount.toLocaleString()}</td></tr>`).join('')}
+    </tbody></table></div>`:'<p style="font-size:13px;color:var(--text-dim);">مفيش فواتير غير مدفوعة لحد التاريخ ده.</p>'}
+    <div style="margin:10px 0;font-size:13px;">المحدد: <b>${sel.length}</b> فاتورة — الإجمالي: <b>${total.toLocaleString()}</b> ج.م</div>
+    <button class="primary-btn" style="width:100%;justify-content:center;" id="eoy-go" ${sel.length?'':'disabled'}>📥 تحميل شيت الـ Accrual (Excel)</button>`, true);
+}
+function bindEoyAccrual(){
+  const m=S.modal; if(!m||m.type!=='eoyAccrual') return;
+  const c=document.getElementById('eoy-cutoff'); if(c) c.onchange=()=>{ if(c.value){ m.cutoff=c.value; m.off=[]; render(); } };
+  document.querySelectorAll('[data-eoy-row]').forEach(cb=>cb.onchange=()=>{ const off=new Set(m.off||[]); if(cb.checked) off.delete(cb.dataset.eoyRow); else off.add(cb.dataset.eoyRow); m.off=[...off]; render(); });
+  const go=document.getElementById('eoy-go'); if(go) go.onclick=async ()=>{
+    go.disabled=true; go.textContent='جاري التجهيز...';
+    try{ const off=new Set(m.off||[]); const n=await eoyAccrualExport(accrualRows(m.cutoff).filter(r=>!off.has(r.id)), m.cutoff); toast('تم تصدير '+n+' فاتورة',true); }
+    catch(e){ console.error(e); toast('تعذّر التصدير',false); }
+    go.disabled=false; go.textContent='📥 تحميل شيت الـ Accrual (Excel)';
+  };
+}
+async function eoyAccrualExport(rows, cutoff){
+  const heads=['Sr.','Department','Vendor Name','Project','Cost Center','Invoice No.','Currency','PR No.','PO No.','Budget Line','Expense type\n(OPEX-CAPEX)','Description','Amount Before VAT','VAT if Any','Total'];
+  const widths=[6,17.7,28.4,22,16,18,12,16,16,18,16,46.9,22,15.6,23.9];
+  const fname='EOY_Accrual_'+cutoff.slice(0,4)+'_Silversands.xlsx'; const EX=await loadExcelJS(); let blob;
+  if(EX){
+    const wb=new EX.Workbook(); wb.creator='Silversands'; const ws=wb.addWorksheet('Sheet1',{ views:[{ state:'frozen', ySplit:1 }] });
+    ws.columns=widths.map(w=>({ width:w }));
+    const thin={ style:'thin' }, border={ top:thin, bottom:thin, left:thin, right:thin }, F='Aptos Narrow', NUM='#,##0.00_);[Red](#,##0.00)';
+    const fill=c=>({ type:'pattern', pattern:'solid', fgColor:{argb:c} });
+    const h=ws.getRow(1); h.height=30; heads.forEach((x,i)=>{ const c=h.getCell(i+1); c.value=x; c.font={ name:F, bold:true, size:11, color:{argb:'FFFFFFFF'} }; c.fill=fill('FF0070C0'); c.alignment={ horizontal:'center', vertical:'middle', wrapText:true }; c.border=border; });
+    rows.forEach((r,ri)=>{ const n=ri+2; const row=ws.getRow(n);
+      const vals=[ri+1,ACCRUAL_DEPT,r.vendor,r.project,'',r.invNo,'EGP','','','','',r.desc,r.amount,'',null];
+      vals.forEach((v,i)=>{ const c=row.getCell(i+1); if(i===14) c.value={ formula:'M'+n+'+N'+n, result:r.amount }; else c.value=v; c.font={ name:F, size:11 }; c.alignment={ horizontal:'center', vertical:'middle', wrapText:true }; c.border=border; if(i>=12) c.numFmt=NUM; }); });
+    const tn=rows.length+2, tr=ws.getRow(tn), sum=rows.reduce((s,r)=>s+r.amount,0);
+    for(let i=1;i<=15;i++){ const c=tr.getCell(i); c.font={ name:F, bold:true, size:12 }; c.fill=fill('FFD9D9D9'); c.alignment={ horizontal:'center', vertical:'middle' }; c.border=border; }
+    tr.getCell(1).value='Total';
+    [['M',13,sum],['N',14,0],['O',15,sum]].forEach(([L,i,v])=>{ const c=tr.getCell(i); c.value={ formula:'SUM('+L+'2:'+L+(tn-1)+')', result:v }; c.numFmt=NUM; });
+    blob=new Blob([await wb.xlsx.writeBuffer()],{ type:'application/octet-stream' });
+  } else {
+    const aoa=[heads].concat(rows.map((r,i)=>[i+1,ACCRUAL_DEPT,r.vendor,r.project,'',r.invNo,'EGP','','','','',r.desc,r.amount,'',r.amount]));
+    const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=widths.map(w=>({ wch:w })); XLSX.utils.book_append_sheet(wb,ws,'Sheet1'); blob=new Blob([XLSX.write(wb,{ bookType:'xlsx', type:'array' })],{ type:'application/octet-stream' });
+  }
+  const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),2000);
+  return rows.length;
+}
 function bindOrdXl(){
   const go=document.getElementById('ox-go'); if(!go) return;
   const mi=document.getElementById('ox-month'); if(mi) mi.onchange=()=>{ if(S.modal) S.modal.month=mi.value; };
@@ -4393,7 +4451,7 @@ function renderSuppliers(){
       <button class="pill ${filter==='all'?'active':''}" data-sup-filter="all">الكل</button>
       ${Object.keys(SUPPLIER_CAT_LABEL).map(k=>`<button class="pill ${filter===k?'active':''}" data-sup-filter="${k}">${SUPPLIER_CAT_LABEL[k]}</button>`).join('')}
     </div>
-    <button class="primary-btn" id="add-supplier-btn">${ICON.plus()} إضافة مورد</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="ghost-btn" id="eoy-btn">📊 EOY Accrual</button><button class="primary-btn" id="add-supplier-btn">${ICON.plus()} إضافة مورد</button></div>
   </div>
   <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
     ${list.length? list.map(s=>{
@@ -4410,6 +4468,7 @@ function renderSuppliers(){
 function bindSuppliers(){
   document.querySelectorAll('[data-sup-filter]').forEach(b=>b.onclick=()=>{ S.supplierFilter=b.dataset.supFilter; render(); });
   document.getElementById('add-supplier-btn').onclick=()=>{ S.modal={type:'addSupplier'}; render(); };
+  document.getElementById('eoy-btn').onclick=()=>{ S.modal={ type:'eoyAccrual', cutoff:(S.today||todayStr()).slice(0,4)+'-12-31', off:[] }; render(); };
   document.querySelectorAll('[data-open-supplier]').forEach(c=>c.onclick=()=>{ S.supplierDetailTab='overview'; S.modal={type:'supplierDetail', id:c.dataset.openSupplier}; render(); });
 }
 function kpiScore(k){
@@ -6777,6 +6836,7 @@ function renderModal(){
   if(m.type==='mrEdit') return renderMrEdit();
   if(m.type==='dvExport') return renderDvExport();
   if(m.type==='ordXl') return renderOrdXl();
+  if(m.type==='eoyAccrual') return renderEoyAccrual();
   if(m.type==='csat') return renderCsatModal();
   if(m.type==='clientEdit') return renderClientEdit();
   if(m.type==='opmReject') return renderOpmReject();
@@ -7113,6 +7173,7 @@ function renderModal(){
 
     const invFormHtml = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+        <input type="text" id="m-inv-no" placeholder="رقم الفاتورة" style="border:1px solid var(--line);border-radius:8px;padding:8px;grid-column:1/-1;">
         <input type="number" id="m-inv-amount" placeholder="المبلغ" style="border:1px solid var(--line);border-radius:8px;padding:8px;">
         <input type="number" id="m-inv-discount" placeholder="الخصم (اختياري)" style="border:1px solid var(--line);border-radius:8px;padding:8px;">
         <input type="date" id="m-inv-date" style="border:1px solid var(--line);border-radius:8px;padding:8px;">
@@ -7129,8 +7190,8 @@ function renderModal(){
       const list = invByPhase[ph]||[];
       if(!list.length) return '';
       return `<h4 style="font-size:13px;margin:14px 0 6px;color:var(--mint);">${ph}</h4>
-      <div class="tbl-wrap" style="box-shadow:none;"><table><thead><tr><th>المبلغ</th><th>الخصم</th><th>التاريخ</th><th>الحالة</th><th>الفاتورة</th><th></th></tr></thead><tbody>
-        ${list.map(i=>`<tr><td>${Number(i.amount).toLocaleString()}</td><td>${Number(i.discount||0).toLocaleString()}</td><td>${i.invoice_date}</td><td>
+      <div class="tbl-wrap" style="box-shadow:none;"><table><thead><tr><th>رقم الفاتورة</th><th>المبلغ</th><th>الخصم</th><th>التاريخ</th><th>الحالة</th><th>الفاتورة</th><th></th></tr></thead><tbody>
+        ${list.map(i=>`<tr><td>${esc(i.invoice_no||'-')}</td><td>${Number(i.amount).toLocaleString()}</td><td>${Number(i.discount||0).toLocaleString()}</td><td>${i.invoice_date}</td><td>
           <select data-inv-status="${i.id}">${Object.keys(INVOICE_STATUS_LABEL).map(k=>`<option value="${k}" ${i.status===k?'selected':''}>${INVOICE_STATUS_LABEL[k]}</option>`).join('')}</select>
         </td><td>${i.has_photo?`<button class="ghost-btn" style="padding:3px 8px;font-size:11px;" data-view-photo="inv|${i.id}">🧾</button>`:'-'}</td>
         <td><button class="ghost-btn" data-inv-edit="${i.id}">تعديل</button> <button class="ghost-btn danger" data-inv-del="${i.id}">${ICON.trash(12)}</button></td></tr>`).join('')}
@@ -7169,6 +7230,7 @@ function renderModal(){
   if(m.type==='editInvoice'){
     const i = S.supplierInvoices.find(x=>x.id===m.id);
     return modalWrap('تعديل الفاتورة', `
+    <div class="form-row"><label>رقم الفاتورة</label><input type="text" id="m-inv-no" value="${esc(i.invoice_no||'')}"></div>
     <div class="form-row"><label>المبلغ</label><input type="number" id="m-inv-amount" value="${i.amount||0}"></div>
     <div class="form-row"><label>الخصم (اختياري)</label><input type="number" id="m-inv-discount" value="${i.discount||0}"></div>
     <div class="form-row"><label>التاريخ</label><input type="date" id="m-inv-date" value="${i.invoice_date||''}"></div>
@@ -7282,6 +7344,7 @@ function bindModalEvents(){
   }
   bindDupUnits();
   bindOrdXl();
+  bindEoyAccrual();
   bindCsat();
   bindClientEdit();
   bindOpmReject();
@@ -7311,7 +7374,8 @@ function bindModalEvents(){
     const status=document.getElementById('m-inv-status').value;
     const phase=document.getElementById('m-inv-phase').value;
     if(!amount||!invoice_date){ toast('استكمل مبلغ وتاريخ الفاتورة',false); return; }
-    await dbInsert('supplier_invoices',[{ id:uid('inv'), supplier_id:S.modal.id, amount:+amount, discount:+discount, invoice_date, phase, status, photo:pendingPhoto, created_by:S.session.user.id, paid_at: status==='paid'? new Date().toISOString():null }]);
+    const invNo=(document.getElementById('m-inv-no').value||'').trim();
+    await dbInsert('supplier_invoices',[{ id:uid('inv'), supplier_id:S.modal.id, amount:+amount, discount:+discount, invoice_date, phase, status, photo:pendingPhoto, ...(invNo?{ invoice_no:invNo }:{}), created_by:S.session.user.id, paid_at: status==='paid'? new Date().toISOString():null }]);
     pendingPhoto=null;
     await loadSuppliers(); render(); toast('تم إضافة الفاتورة',true);
   };
@@ -7596,7 +7660,8 @@ async function handleModalSave(){
     const status=document.getElementById('m-inv-status').value;
     const phase=document.getElementById('m-inv-phase').value;
     if(!amount||!invoice_date){ toast('استكمل مبلغ وتاريخ الفاتورة',false); return; }
-    if(await dbUpdate('supplier_invoices', m.id, { amount:+amount, discount:+discount, invoice_date, phase, status })){
+    const invNoE=(document.getElementById('m-inv-no').value||'').trim();
+    if(await dbUpdate('supplier_invoices', m.id, { amount:+amount, discount:+discount, invoice_date, phase, status, invoice_no:invNoE||null })){
       await loadSuppliers(); S.modal={type:'supplierDetail', id:m.supplierId}; render(); toast('تم حفظ التعديل',true);
     }
   }
