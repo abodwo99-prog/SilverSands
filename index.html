@@ -320,7 +320,7 @@ body.on-login::after{content:'';position:fixed;inset:0;z-index:-1;background:lin
   table.rtable tr.empty-row td::before{display:none;}
 }
 
-/* ===== service lists (facade / pest / waste) ===== */
+/* ===== service lists (pest / waste) ===== */
 .svc-bar{height:12px;border-radius:99px;background:#e6ebe2;overflow:hidden;}
 .svc-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--mint));transition:width .4s;}
 .svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;}
@@ -539,9 +539,9 @@ const ASSET_ORA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAClCAYAAADmt
    ===================================================================================== */
 const ZW = (function(){
   const st = { net:'online', syncing:false, authNeeded:false, justSynced:false, lastSync:0, uid:null };
-  const QUEUEABLE_RPC = new Set(['complete_facade_tower','cancel_facade_tower_completion','verify_enrol_team','verify_delete_face']);
+  const QUEUEABLE_RPC = new Set(['verify_enrol_team','verify_delete_face']);
   const FILTERS = new Set(['eq','neq','gt','gte','lt','lte','in','is','like','ilike','match','not','or','filter','contains','containedBy','overlaps']);
-  const TABLE_AR = { delivery_units:'وحدة تسليم', unit_notes:'ملاحظة وحدة', paid_service_orders:'خدمة مدفوعة', pest_control_requests:'مكافحة حشرات', complaints:'شكوى', task_runs:'مهمة مجدولة', task_run_items:'بند مهمة', svc_items:'بند خدمة', svc_lists:'قائمة خدمة', svc_presence:'حضور خدمة', facade_works:'نظافة واجهات', waste_removal_jobs:'رفع مخلفات', urgent_tasks:'تاسك مستعجل', attendance_records:'حضور', daily_presence:'حضور اليوم', client_violations:'مخالفة عميل', client_violation_photos:'صورة مخالفة', side_service_units:'خدمة جانبية', notifications:'تنبيه', pest_schedule_done:'جدول مكافحة', hk_worker_counts:'عدد عمالة', hk_zone_assignments:'توزيع زون', hk_supervisor_assignments:'توزيع مشرف', card_handover:'استلام كروت' };
+  const TABLE_AR = { delivery_units:'وحدة تسليم', unit_notes:'ملاحظة وحدة', paid_service_orders:'خدمة مدفوعة', pest_control_requests:'مكافحة حشرات', complaints:'شكوى', task_runs:'مهمة مجدولة', task_run_items:'بند مهمة', svc_items:'بند خدمة', svc_lists:'قائمة خدمة', svc_presence:'حضور خدمة', waste_removal_jobs:'رفع مخلفات', urgent_tasks:'تاسك مستعجل', attendance_records:'حضور', daily_presence:'حضور اليوم', client_violations:'مخالفة عميل', client_violation_photos:'صورة مخالفة', side_service_units:'خدمة جانبية', notifications:'تنبيه', pest_schedule_done:'جدول مكافحة', hk_worker_counts:'عدد عمالة', hk_zone_assignments:'توزيع زون', hk_supervisor_assignments:'توزيع مشرف', card_handover:'استلام كروت' };
   const KIND_AR = { insert:'إضافة', update:'تعديل', upsert:'حفظ', delete:'حذف', rpc:'إجراء' };
   let raw=null, cfg={ url:'', key:'' }, queue=[], seq=0, readyRes, ready=new Promise(r=>readyRes=r), dbp=null, mem=new Map(), probeTimer=null, uiTimer=null;
   const hooks = { onOnline:null, onSynced:null };
@@ -876,7 +876,7 @@ let S = {
   attEditReqs:[], seenAttEdit:new Set(), emergencies:[], svcLists:[], svcItems:[], svcPresence:[], openSvc:new Set(), svcManage:new Set(), svcCheckinEdit:null, taskLists:[], taskItems:[], taskRuns:[], taskRunItems:[], openTaskAdmin:new Set(), openTaskSup:new Set(), seenExtra:new Set(),
   attendance:[], attendanceDate: todayStr(),
   availability:[],
-  pest:[], facade:[], facadeDate: todayStr(), waste:[], unitNotes:[], units:[], supplierDetailTab:'overview',
+  pest:[], waste:[], unitNotes:[], units:[], supplierDetailTab:'overview',
   zones:[], distSession:null, presence:[], zoneAssignments:[], locationAssignments:[], auditVisits:[],
   complaints:[], suppliers:[], supplierKpi:[], supplierInvoices:[], supplierFilter:'all', clShowInactive:false,
   reportFrom: (()=>{ const d=new Date(); d.setDate(d.getDate()-29); return dateStr(d); })(),
@@ -885,11 +885,11 @@ let S = {
   modal:null,
   scanCtx:null, confirmCtx:null, stream:null, stopLoop:null, qrTarget:null,
 };
-const ROLE_LABEL = { admin:'الإدارة', opm:'مسئول OPM', fm_dispatcher:'OPM Dispatcher', supervisor:'مشرف HK', hk_manager:'مدير HK', hk_admin:'إداري HK', hk_senior_supervisor:'مشرف أول HK', opm_sv:'مشرف OPM', facade_sv:'Facade Cleaning SV', pest_sv:'Pest Control SV', waste_sv:'Waste Removal SV' };
+const ROLE_LABEL = { admin:'الإدارة', opm:'مسئول OPM', fm_dispatcher:'OPM Dispatcher', supervisor:'مشرف HK', hk_manager:'مدير HK', hk_admin:'إداري HK', hk_senior_supervisor:'مشرف أول HK', opm_sv:'مشرف OPM', pest_sv:'Pest Control SV', waste_sv:'Waste Removal SV' };
 const SHIFT_LABEL = { morning:'صباحي', evening:'مسائي', both:'الاثنين', emergency:'طوارئ' };
 const STATUS_LABEL = { scheduled:'مجدولة', in_progress:'جاري العمل', completed:'تم الانتهاء', postponed:'تم التأجيل', cancelled:'تم الإلغاء', incomplete:'لم يُنفذ' };
 const CHANNEL_LABEL = { email:'إيميل', cm:'CM', phone:'تليفون', callcenter:'كول سنتر', other:'أخرى' };
-const SUPPLIER_CAT_LABEL = { housekeeping:'Housekeeping', pest_control:'Pest Control', waste_mgt:'Waste MGT', facade_cleaning:'Facade Cleaning', scent_diffusers:'Scent Diffusers', yd_operator:'YD Operator' };
+const SUPPLIER_CAT_LABEL = { housekeeping:'Housekeeping', pest_control:'Pest Control', waste_mgt:'Waste MGT', scent_diffusers:'Scent Diffusers', yd_operator:'YD Operator' };
 const INVOICE_STATUS_LABEL = { pending:'معلّقة', submitted:'تم رفعها للحسابات', paid:'تم الدفع' };
 const KPI_TEMPLATE_DEFAULT = [
   { category:'Management', name:'Reporting & Communication', weight:10 },
@@ -914,14 +914,6 @@ const KPI_TEMPLATES_BY_CATEGORY = {
     { category:'Pest Control', name:'Attendance', weight:17 },
     { category:'Pest Control', name:'Tools, Equipment, and consumables', weight:17 },
     { category:'Pest Control', name:'Quality of reports & Emergency response', weight:17 },
-  ],
-  facade_cleaning: [
-    { category:'Management', name:'Reporting & Communication', weight:10 },
-    { category:'Management', name:'Training & Competency', weight:10 },
-    { category:'Management', name:'Manpower and attendance', weight:10 },
-    { category:'Technical', name:'Façade Cleaning Performance', weight:25 },
-    { category:'Technical', name:'HSE Compliance', weight:20 },
-    { category:'Technical', name:'Tools and Equipment', weight:25 },
   ],
 };
 function kpiTemplateFor(category){ return KPI_TEMPLATES_BY_CATEGORY[category] || KPI_TEMPLATE_DEFAULT; }
@@ -1038,8 +1030,7 @@ const DB_COLS={
   pest_control_requests:'id,unit_code,service_type,scheduled_date,scheduled_time,status,assigned_supervisor_id,notes,created_by,created_at,updated_at,price,payment_status,has_pay_photo',
   supplier_invoices:'id,supplier_id,amount,discount,invoice_date,status,created_by,created_at,paid_at,phase,has_photo',
   suppliers:'id,name,category,service_description,budget,created_by,created_at,has_contract',
-  unit_notes:'id,delivery_unit_id,note,created_by,created_at,has_photo',
-  facade_works:'id,date,location_id,description,status,completed_by,completed_at,created_by,created_at,has_photo'
+  unit_notes:'id,delivery_unit_id,note,created_by,created_at,has_photo'
 };
 const DB_COLS_FALLBACK={ paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo' };
 async function dbSelect(table, filters){
@@ -1344,7 +1335,7 @@ async function loadZoneData(){
 async function loadWorkerCounts(){ const r=await dbSelectQuiet('hk_worker_counts',{date:S.today}); if(r) S.workerCounts=r; }
 async function loadLabor(){ const r=await dbSelectQuiet('hk_labor_distribution',{date:S.today}); if(r) S.laborDist=r; }
 
-const TAB_ICON = { home:'home', deliveries:'keyhand', sideservices:'deskwork', verify:'faceScan', logs:'list', orders:'dollar', pest:'bug', facade:'building', waste:'trash2', tasks:'list', emergency:'alert', qrsheet:'printer', attendance:'idcard', cards:'idcard', violations:'alert', distribution:'users', complaints:'idcard', suppliers:'building', users:'users', reports:'chart', today:'list', myname:'idcard', zones:'pin2', urgent:'alert', rfp:'list', adminpanel:'users' };
+const TAB_ICON = { home:'home', deliveries:'keyhand', sideservices:'deskwork', verify:'faceScan', logs:'list', orders:'dollar', pest:'bug', waste:'trash2', tasks:'list', emergency:'alert', qrsheet:'printer', attendance:'idcard', cards:'idcard', violations:'alert', distribution:'users', complaints:'idcard', suppliers:'building', users:'users', reports:'chart', today:'list', myname:'idcard', zones:'pin2', urgent:'alert', rfp:'list', adminpanel:'users' };
 
 /* ===== Admin Panel (admin / OPM): sub-screens grouped under one tab ===== */
 const AP_SUBS=[['zones','الزونات'],['tasks','المهمات المجدولة'],['users','المستخدمون'],['reports','التقارير'],['logs','سجل النشاط'],['myname','بياناتي']];
@@ -1363,16 +1354,15 @@ function apSubnav(){
 
 /* ============================= ROLE → TABS ============================= */
 function tabsForRole(role){
-  const adminTabs = [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['facade','نظافة الواجهات'],['waste','رفع المخلفات'],['sideservices','الخدمات الجانبية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['attendance','الحضور'],['violations','مخالفات العملاء'],['complaints','الشكاوى'],['suppliers','ملف الموردين'],['rfp','RFPs'],['adminpanel','Admin Panel']];
+  const adminTabs = [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['waste','رفع المخلفات'],['sideservices','الخدمات الجانبية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['attendance','الحضور'],['violations','مخالفات العملاء'],['complaints','الشكاوى'],['suppliers','ملف الموردين'],['rfp','RFPs'],['adminpanel','Admin Panel']];
   if(role==='admin') return adminTabs;
   if(role==='opm') return adminTabs; // نفس صلاحيات الإدارة بالظبط
   if(role==='fm_dispatcher') return [['orders','أوردرات الخدمة المدفوعة'],['deliveries','وحدات التسليم اليوم'],['pest','مكافحة الحشرات'],['complaints','الشكاوى']];
-  if(role==='facade_sv') return [['facade','نظافة الواجهات']];
   if(role==='pest_sv') return [['pest','مكافحة الحشرات']];
   if(role==='waste_sv') return [['waste','رفع المخلفات']];
   if(role==='supervisor') return [['today','قائمة اليوم'],['verify','التحقق من الهوية'],['violations','مخالفات العملاء']];
   if(role==='hk_manager') return [['home','الرئيسية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['violations','مخالفات العملاء'],['attendance','الحضور'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة'],['tasks','المهمات المجدولة']];
-  if(role==='opm_sv') return [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['facade','نظافة الواجهات'],['attendance','الحضور'],['violations','مخالفات العملاء']];
+  if(role==='opm_sv') return [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['attendance','الحضور'],['violations','مخالفات العملاء']];
   if(role==='hk_admin') return [['distribution','توزيع المسئولين'],['attendance','الحضور'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة']];
   if(role==='hk_senior_supervisor') return [['distribution','التوزيع واعتماد المهمات'],['violations','مخالفات العملاء'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة']];
   return [];
@@ -1965,10 +1955,10 @@ function fmBuildPptx(Pptx,m){
       [m.vendorRange,'Monthly vendor scores',BLUE]];
     cards.forEach((c,i)=>{ const x=[.5,3.55,6.6][i%3], y=i<3?1.3:2.85; R(s,x,y,2.85,1.35,CREAM); R(s,x,y,.07,1.35,c[2]);
       T(s,c[0],{x:x+.2,y:y+.1,w:2.55,h:.68,fontSize:26,bold:true,color:NAVY,valign:'middle',fit:'shrink'}); T(s,c[1],{x:x+.2,y:y+.78,w:2.55,h:.47,fontSize:11,color:GREY,valign:'top'}); }); }
-  // ---- 3 housekeeping & facade
-  { const s=base('Housekeeping & Façade Cleaning',m.hkTake); const hk=m.hk;
+  // ---- 3 housekeeping
+  { const s=base('Housekeeping',m.hkTake); const hk=m.hk;
     bar(s,.5,.95,4.4,3.5,'Housekeeping – '+m.monthName,['Handover','Soft Cleaning','Deep Cleaning','After Modifications','DLP Visits','TOTAL Units'],[hk.handover,hk.soft,hk.deep,hk.mods,hk.dlp,hk.total],[GOLD,GOLD,GOLD,GOLD,GOLD,NAVY]);
-    if(m.facade.length) bar(s,5.1,.95,4.4,3.5,'Façade Cleaning – Latest status',m.facade.map(f=>f.name),m.facade.map(f=>f.pct),[BLUE],'0%'); else T(s,'No façade lists in the system yet.',{x:5.1,y:2.3,w:4.4,h:.5,fontSize:11,color:GREY,align:'center'}); }
+  }
   // ---- 4 pest & waste
   { const s=base('Pest Control & Waste Management',m.pwTake);
     bar(s,.5,.95,4.4,3.5,'Pest Control – '+m.label,['Resolved','Pending','Canceled'],[m.pest.resolved,m.pest.pending,m.pest.canceled],[GREEN]);
@@ -2016,8 +2006,8 @@ function fmBuildPptx(Pptx,m){
 const FM_UNIT_RATE=1500, FM_RESP_HOURS=48;
 const FM_MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const FM_MONTH_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const FM_CAT_LABEL={ housekeeping:'Housekeeping', facade_cleaning:'Facade Operations', pest_control:'Pest Control', waste_mgt:'Waste MGT', scent_diffusers:'Scent Diffusers', yd_operator:'Serviced Apt Operator' };
-const FM_CAT_ORDER=['housekeeping','facade_cleaning','pest_control','waste_mgt','scent_diffusers','yd_operator'];
+const FM_CAT_LABEL={ housekeeping:'Housekeeping', pest_control:'Pest Control', waste_mgt:'Waste MGT', scent_diffusers:'Scent Diffusers', yd_operator:'Serviced Apt Operator' };
+const FM_CAT_ORDER=['housekeeping','pest_control','waste_mgt','scent_diffusers','yd_operator'];
 Object.assign(S,{ fm:{ open:false, month:'', busy:false, err:'', model:null, draft:{}, rows:[] } });
 function fmShift(m,d){ let [y,mo]=m.split('-').map(Number); mo+=d; while(mo>12){ mo-=12; y++; } while(mo<1){ mo+=12; y--; } return y+'-'+String(mo).padStart(2,'0'); }
 function fmAllRows(build){ return (async()=>{ let out=[]; for(let i=0;;i+=1000){ const {data,error}=await build().range(i,i+999); if(error) throw error; out=out.concat(data||[]); if(!data||data.length<1000) break; } return out; })(); }
@@ -2030,8 +2020,8 @@ async function fmCollect(month){
     fmSafe(fmAllRows(()=>sb.from('side_service_units').select('service_type,date,status').gte('date',from).lt('date',to)),'side_service_units'),
     fmSafe(fmAllRows(()=>sb.from('complaints').select('date,status').gte('date',pfrom).lt('date',to)),'complaints'),
     fmSafe(fmAllRows(()=>sb.from('task_runs').select('date,status').gte('date',pfrom).lt('date',to)),'task_runs'),
-    fmSafe(fmAllRows(()=>sb.from('svc_lists').select('id,service,name,position').in('service',['facade','waste'])),'svc_lists'),
-    fmSafe(fmAllRows(()=>sb.from('svc_items').select('id,list_id,service,done,done_at').in('service',['facade','waste'])),'svc_items'),
+    fmSafe(fmAllRows(()=>sb.from('svc_lists').select('id,service,name,position').in('service',['waste'])),'svc_lists'),
+    fmSafe(fmAllRows(()=>sb.from('svc_items').select('id,list_id,service,done,done_at').in('service',['waste'])),'svc_items'),
     fmSafe(fmAllRows(()=>sb.from('svc_item_log').select('service,list_id,list_name,item_id,log_date').in('service',['waste']).gte('log_date',from).lt('log_date',to)),'svc_item_log'),
     fmSafe(fmAllRows(()=>sb.from('suppliers').select('id,name,category')),'suppliers'),
     fmSafe(fmAllRows(()=>sb.from('supplier_invoices').select('supplier_id,amount,discount,invoice_date').gte('invoice_date',from).lt('invoice_date',to)),'supplier_invoices'),
@@ -2061,10 +2051,6 @@ function fmBuildModel(r,draft){
   const hk={ handover:ov('hkHandover')!=null?ov('hkHandover'):uMonth.size, soft:ov('hkSoft')!=null?ov('hkSoft'):cntType('soft_cleaning'), deep:ov('hkDeep')!=null?ov('hkDeep'):cntType('deep_cleaning'),
     mods:ov('hkMods')!=null?ov('hkMods'):r.ss.filter(x=>x.service_type==='modifications'&&x.status==='completed'&&inMonth(x.date)).length, dlp:dlpYtd };
   hk.total=hk.handover+hk.soft+hk.deep+hk.mods+hk.dlp;
-  // facade (every façade list = one zone)
-  const facade=r.lists.filter(l=>l.service==='facade').sort((a,b)=>(a.position||0)-(b.position||0)||String(a.name).localeCompare(String(b.name),'en',{numeric:true})).map(l=>{
-    const its=r.items.filter(i=>i.list_id===l.id); const total=its.length; const done=its.filter(i=>i.done).length;   // آخر تحديث: اللي منجز دلوقتي (بيتصفّر مع دورة التصفير)
-    return { name:l.name, pct: l.completed_at? 1 : (total? Math.min(1,done/total):0) }; });
   // waste visits per phase (list name contains E1 / E2)
   const wl=r.lists.filter(l=>l.service==='waste'); const phaseOf=name=>/e\s*-?1/i.test(name)?'Phase E1':/e\s*-?2/i.test(name)?'Phase E2':'Other';
   const wmap={'Phase E1':new Set(),'Phase E2':new Set(),'Other':new Set()};
@@ -2102,8 +2088,7 @@ function fmBuildModel(r,draft){
   const notRect=Math.max(0,complaints.cur.recv-complaints.cur.rect), pct=(a,b)=>b?Math.round(a/b*100):0;
   const follow=[]; if(status.pendingCustomer) follow.push(status.pendingCustomer+' requests pending customer'); if(notRect) follow.push(notRect+' open complaint'+(notRect>1?'s':''));
   const execTake='Revenue '+fmFmt(rev.total)+' EGP, compliance '+fmPct(compliance.cur)+', vendor scores '+vendorRange+(follow.length? '; follow-up needed on '+follow.join(' and ')+'.' : '; no open follow-ups.');
-  const fp=facade.map(f=>f.pct);
-  const hkTake=hk.total+' units serviced in '+monthName+' ('+hk.handover+' handover, '+hk.soft+' soft cleaning, '+hk.deep+' deep cleaning).'+(fp.length? ' Façade completion (latest): '+Math.round(Math.min(...fp)*100)+'–'+Math.round(Math.max(...fp)*100)+'%.':'');
+  const hkTake=hk.total+' units serviced in '+monthName+' ('+hk.handover+' handover, '+hk.soft+' soft cleaning, '+hk.deep+' deep cleaning).';
   const pwTake=(pest.total? pest.resolved+' of '+pest.total+' pest-control requests resolved ('+pct(pest.resolved,pest.total)+'%); ' : 'Pest-control requests not entered; ')+wasteTotal+' waste-collection visits across Phases E1 and E2.';
   const ccTake='Compliance with cleaning plans '+fmPct(compliance.cur)+' in '+monthName+'; '+complaints.cur.rect+' of '+complaints.cur.recv+' '+monthName+' complaints rectified.';
   const orTake=occ.cur!=null&&occ.prev!=null? 'Occupancy '+(occ.cur>=occ.prev?'grew':'fell')+' from '+occ.prev+' to '+occ.cur+' units ('+(occ.cur-occ.prev>=0?'+':'')+(occ.cur-occ.prev)+', '+(occ.prev?((occ.cur-occ.prev)/occ.prev*100).toFixed(1):'0')+'%).' : 'Occupancy: enter this month\'s units in the manual section.';
@@ -2117,13 +2102,12 @@ function fmBuildModel(r,draft){
   if(status.pendingCustomer) att.push({ t:status.pendingCustomer+' SRs pending customer', d:pct(status.pendingCustomer,sr.total)+'% of '+monthName+' requests await customer response.', c:'gold' });
   if(status.wrong) att.push({ t:status.wrong+' wrong-assignment SRs', d:'Routing errors to correct between teams.', c:'blue' });
   if(notRect) att.push({ t:notRect+' complaint'+(notRect>1?'s':'')+' not rectified', d:complaints.cur.recv+' received in '+monthName+', '+complaints.cur.rect+' rectified.', c:'red' });
-  const lowF=facade.filter(f=>f.pct<1).sort((a,b)=>a.pct-b.pct); if(lowF.length) att.push({ t:'Façade: '+lowF.slice(0,3).map(f=>f.name+' '+Math.round(f.pct*100)+'%').join(', '), d:'Remaining zones need completion.', c:'blue' });
   const zero=[['After Modifications',hk.mods],['DLP Visits',hk.dlp],['Soft Cleaning',hk.soft],['Deep Cleaning',hk.deep]].filter(x=>!x[1]).map(x=>x[0]); if(zero.length) att.push({ t:'Housekeeping: '+zero.length+' categor'+(zero.length>1?'ies':'y')+' at 0', d:zero.join(', ')+': none in '+monthName+'.', c:'gold' });
   if(pest.pending) att.push({ t:'Pest control: '+pest.pending+' pending request'+(pest.pending>1?'s':''), d:pest.resolved+' of '+pest.total+' resolved ('+pct(pest.resolved,pest.total)+'%).', c:'green' });
   String(draft.notes||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>att.push({ t:x, d:'', c:'navy' }));
   if(!att.length) att.push({ t:'No open points', d:'All indicators are on target for '+monthName+'.', c:'green' });
   return { month:r.month, label, monthName, prevMonthName, mon:FM_MON[mi], prevMon:FM_MON[pi], reportDate:td.getDate()+' '+FM_MONTH_EN[td.getMonth()]+' '+td.getFullYear(),
-    rev, hk, facade, pest, waste, wasteTotal, complaints, compliance, occ, respHours:FM_RESP_HOURS, sr, vendors, vendorRange, attention:att,
+    rev, hk, pest, waste, wasteTotal, complaints, compliance, occ, respHours:FM_RESP_HOURS, sr, vendors, vendorRange, attention:att,
     execTake, hkTake, pwTake, ccTake, orTake, srTake, revTake, costTake, scoreTake, integAuto,
     missing:[ occ.cur==null?'Occupancy':null, sr.total?null:'Service requests (statuses)', pest.total?null:'Pest control requests' ].filter(Boolean) };
 }
@@ -2166,11 +2150,11 @@ function fmInput(k,label){ const v=S.fm.draft[k]; return `<div class="form-row" 
 function fmCardRow(lbl,val,manual){ return `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;"><span style="color:var(--text-dim);">${lbl}${manual?' <span style="font-size:10px;background:#fff3cd;color:#8a6d00;border-radius:999px;padding:1px 7px;">يدوي</span>':''}</span><b>${val}</b></div>`; }
 function fmDiagHtml(f){
   const r=f.raw; if(!r) return '';
-  const fl=r.lists.filter(l=>l.service==='facade'), wl=r.lists.filter(l=>l.service==='waste');
-  const fi=r.items.filter(i=>fl.some(l=>l.id===i.list_id)).length, wi=r.items.filter(i=>wl.some(l=>l.id===i.list_id)).length;
-  const fLog=r.logs.filter(x=>x.service==='facade').length, wLog=r.logs.filter(x=>x.service==='waste').length;
+  const wl=r.lists.filter(l=>l.service==='waste');
+  const wi=r.items.filter(i=>wl.some(l=>l.id===i.list_id)).length;
+  const wLog=r.logs.filter(x=>x.service==='waste').length;
   const errs=Object.keys(f._errs||{}).map(k=>k+': '+f._errs[k]).join(' | ');
-  return `<div style="font-size:11px;color:var(--text-dim);line-height:1.8;margin:-4px 0 10px;direction:ltr;text-align:left;">Sources — facade: ${fl.length} lists / ${fi} items / ${fLog} log rows · waste: ${wl.length} lists / ${wi} items / ${wLog} log rows / ${(r.wjobs||[]).length} jobs · suppliers: ${r.sups.length} · invoices: ${r.invs.length} · KPI rows: ${r.kpis.length}${errs?`<br><span style="color:#c0392b;">errors → ${esc(errs)}</span>`:''}</div>`;
+  return `<div style="font-size:11px;color:var(--text-dim);line-height:1.8;margin:-4px 0 10px;direction:ltr;text-align:left;">Sources — waste: ${wl.length} lists / ${wi} items / ${wLog} log rows / ${(r.wjobs||[]).length} jobs · suppliers: ${r.sups.length} · invoices: ${r.invs.length} · KPI rows: ${r.kpis.length}${errs?`<br><span style="color:#c0392b;">errors → ${esc(errs)}</span>`:''}</div>`;
 }
 function fmReportCard(){
   const role=S.profile&&S.profile.role; if(role!=='admin'&&role!=='opm') return '';
@@ -2186,7 +2170,6 @@ function fmReportCard(){
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
       ${sec('الإيراد',fmCardRow('Handover ('+m.rev.handoverUnits+' وحدة × '+FM_UNIT_RATE+')',fmFmt(m.rev.handover)+' ج.م')+fmCardRow('Soft Cleaning',fmFmt(m.rev.soft))+fmCardRow('Deep Cleaning',fmFmt(m.rev.deep))+fmCardRow('الإجمالي',fmFmt(m.rev.total)+' ج.م'))}
       ${sec('Housekeeping (الشهر)',fmCardRow('Handover',m.hk.handover)+fmCardRow('Soft / Deep',m.hk.soft+' / '+m.hk.deep)+fmCardRow('After Modifications',m.hk.mods)+fmCardRow('DLP Visits',m.hk.dlp,true)+fmCardRow('الإجمالي',m.hk.total))}
-      ${sec('الواجهات (آخر تحديث)',m.facade.length? m.facade.map(x=>fmCardRow(esc(x.name),Math.round(x.pct*100)+'%')).join('') : '<div style="font-size:12px;color:var(--text-dim);">مفيش قوائم واجهات</div>')}
       ${sec('Pest & Waste',fmCardRow('Pest: تم / معلق / ملغي',m.pest.resolved+' / '+m.pest.pending+' / '+m.pest.canceled,true)+m.waste.map(w=>fmCardRow('Waste '+w.name,w.visits+' زيارة')).join(''))}
       ${sec('الشكاوى والالتزام',fmCardRow(m.mon+' شكاوى (مستلمة / معالجة)',m.complaints.cur.recv+' / '+m.complaints.cur.rect)+fmCardRow(m.prevMon+' شكاوى',m.complaints.prev.recv+' / '+m.complaints.prev.rect)+fmCardRow('الالتزام بخطط النظافة',fmPct(m.compliance.cur))+fmCardRow('زمن الاستجابة','48 ساعة (ثابت)'))}
       ${sec('Occupancy & SRs',fmCardRow('Occupancy',m.occ.cur!=null?m.occ.cur:'—',true)+fmCardRow('الشهر السابق',m.occ.prev!=null?m.occ.prev:'—')+fmCardRow('إجمالي SRs',m.sr.total||'—',true)+fmCardRow('Integrated (تلقائي من خدمات جانبية)',m.sr.source.integrated))}
@@ -2366,7 +2349,7 @@ function bindGlobalEvents(){
   document.querySelectorAll('[data-view-photo]').forEach(b=>b.onclick=(e)=>{
     e.stopPropagation();
     const [k,id]=b.dataset.viewPhoto.split('|');
-    const LZ={ ord:['paid_service_orders','payment_photo','إثبات الدفع'], pest:['pest_control_requests','payment_photo','إثبات الدفع'], inv:['supplier_invoices','photo','صورة الفاتورة'], fac:['facade_works','photo','صورة الإنجاز'], note:['unit_notes','photo','صورة الملاحظة'], sup:['suppliers','contract_photo','صورة العقد'], urg:['urgent_tasks','status_photo','صورة التنفيذ'] };
+    const LZ={ ord:['paid_service_orders','payment_photo','إثبات الدفع'], pest:['pest_control_requests','payment_photo','إثبات الدفع'], inv:['supplier_invoices','photo','صورة الفاتورة'], note:['unit_notes','photo','صورة الملاحظة'], sup:['suppliers','contract_photo','صورة العقد'], urg:['urgent_tasks','status_photo','صورة التنفيذ'] };
     const z=LZ[k]; if(!z) return;
     const back=(S.modal&&S.modal.type!=='viewPhoto')?S.modal:null; const ck=k+'|'+id; S._phc=S._phc||{};
     if(S._phc[ck]){ S.modal={ type:'viewPhoto', src:S._phc[ck], title:z[2], back }; render(); return; }
@@ -2413,7 +2396,6 @@ function renderTabBodyInner(){
     case 'logs': return renderLogs();
     case 'orders': return renderOrders();
     case 'pest': return renderPest();
-    case 'facade': return renderFacade();
     case 'waste': return renderWaste();
     case 'tasks': return S.profile.role==='hk_manager' ? renderTasksManager() : (S.tasksQr ? renderTasksQrView() : renderTasksAdmin());
     case 'zones': return renderZones();
@@ -2442,7 +2424,6 @@ function bindTabEvents(){
     case 'logs': bindLogs(); break;
     case 'orders': bindOrders(); break;
     case 'pest': bindPest(); break;
-    case 'facade': bindFacade(); break;
     case 'waste': bindWaste(); break;
     case 'tasks': if(S.profile.role==='hk_manager') bindTasksManager(); else if(S.tasksQr) bindTasksQrView(); else bindTasksAdmin(); break;
     case 'zones': bindZones(); break;
@@ -2553,7 +2534,7 @@ function undistributedCardHtml(){
 }
 
 /* =================== مشرف OPM (opm_sv): قرارات على اللي اتنفذ + شاشة اليوم =================== */
-const OPMSV_FROM='2026-12-04';   // القاعدة بتسري من التاريخ ده (مهام / حضور / مكافحة / واجهات)
+const OPMSV_FROM='2026-12-04';   // القاعدة بتسري من التاريخ ده (مهام / حضور / مكافحة)
 async function loadOpmReviews(){
   try{
     const cols='id,kind,ref_id,date,status,note,decided_by_name,decided_at';
@@ -2571,15 +2552,13 @@ function attEffective(a){   // حضور إداري HK بيتحسب فعليًا 
   const lr=opmLast('attendance',String(a.id)); return !!lr && lr.status==='approved';
 }
 function opmPending(){
-  const out={ tasks:[], att:[], pest:[], facade:[] }, from2=taskDateAgo(2), from7=taskDateAgo(7);
+  const out={ tasks:[], att:[], pest:[] }, from2=taskDateAgo(2), from7=taskDateAgo(7);
   (S.taskRuns||[]).forEach(r=>{ if(r.status!=='completed'||r.date<OPMSV_FROM||r.date<from2) return;
     const l=(S.taskLists||[]).find(x=>x.id===r.list_id); if(!l) return; const lr=opmLast('task',r.id);
     if(!lr || lr.status==='returned') out.tasks.push({ r, l }); });
   out.tasks.sort((a,b)=>String(a.l.close_time||'99:99').localeCompare(String(b.l.close_time||'99:99')));
   (S.attendance||[]).forEach(a=>{ if(a.date<OPMSV_FROM) return; const u=(S.users||[]).find(x=>x.id===a.entered_by); if(!u||u.role!=='hk_admin') return; if(!opmLast('attendance',String(a.id))) out.att.push(a); });
   (S.pest||[]).forEach(q=>{ if(q.status!=='completed'||q.scheduled_date<OPMSV_FROM||q.scheduled_date<from7) return; const lr=opmLast('pest',q.id); if(!lr||lr.status==='returned') out.pest.push(q); });
-  (S.facade||[]).forEach(f=>{ if(f.status!=='completed'||f.date<OPMSV_FROM||f.date<from7) return; const lr=opmLast('facade_work',f.id); if(!lr||lr.status==='returned') out.facade.push({ kind:'facade_work', x:f }); });
-  (S.orders||[]).forEach(o=>{ if(o.order_type!=='facade_cleaning'||o.status!=='completed'||!orderApproved(o)||o.scheduled_date<OPMSV_FROM||o.scheduled_date<from7) return; const lr=opmLast('facade_order',o.id); if(!lr||lr.status==='returned') out.facade.push({ kind:'facade_order', x:o }); });
   return out;
 }
 function opmLeftTxt(l){
@@ -2600,23 +2579,19 @@ function renderOpmSvHome(){
     return opmCardHtml('task',r.id,esc(l.name),[ `${l.shift==='morning'?'صباحي':l.shift==='evening'?'مسائي':'الاتنين'} — قفل المهمة ${esc(l.close_time||'-')} ${left?'· '+left:''}`, 'المنفّذ: '+(r.assigned_to?nm(r.assigned_to):'مشرفين الزون')+' — اعتمدها: '+(r.verified_by?nm(r.verified_by):'المشرف الأول'), r.date!==today?('تاريخ المهمة: '+esc(r.date)):'', lr&&lr.status==='returned'?('<span style="color:var(--amber);">اترجعت قبل كده وخلصت تاني — آخر ملاحظة: '+esc(lr.note||'')+'</span>'):'' ],'مقبول — معتمد من OPM','مرفوض'); }).join('');
   const attHtml=P.att.map(a=>opmCardHtml('attendance',String(a.id),'حضور '+esc(a.date)+' — '+esc(a.phase||'-')+' — '+esc(SHIFT_LABEL[a.shift]||''),[ 'مدير موقع: <b>'+(+a.site_manager_count||0)+'</b> · إداري موقع: <b>'+(+a.site_admin_count||0)+'</b> · مشرف أول: <b>'+(+a.senior_supervisor_count||0)+'</b> · مشرف: <b>'+(+a.supervisor_count||0)+'</b> · عامل: <b>'+(+a.worker_count||0)+'</b>', 'سجّلها إداري HK: '+nm(a.entered_by), a.notes?('ملاحظات: '+esc(a.notes)):'' ],'الأعداد صحيحة — تنزل في الحضور','فيها مشكلة')).join('');
   const pestHtml=P.pest.map(q=>opmCardHtml('pest',q.id,'مكافحة — '+esc(q.unit_code||''),[ esc(q.service_type||'')+' — '+esc(q.scheduled_date||''), 'فني المكافحة: '+(q.assigned_supervisor_id?nm(q.assigned_supervisor_id):'-')+' (نسّق معاه قبل ما تعتمد)', q.notes?('ملاحظات: '+esc(String(q.notes).slice(0,140))):'' ],'اعتماد الأعمال','مرفوض')).join('');
-  const facHtml=P.facade.map(({kind,x})=> kind==='facade_work'
-      ? opmCardHtml('facade_work',x.id,'واجهات — '+esc(x.description||''),[ esc(x.date||''), 'اتقفل بواسطة: '+(x.completed_by?nm(x.completed_by):'-')+' (نسّق مع فني الواجهات)' ],'اعتماد الأعمال','مرفوض')
-      : opmCardHtml('facade_order',x.id,'واجهات (أوردر) — '+esc(x.unit_code||''),[ esc(x.scheduled_date||''), 'فني الواجهات: '+(x.assigned_supervisor_id?nm(x.assigned_supervisor_id):'-')+' (نسّق معاه قبل ما تعتمد)' ],'اعتماد الأوردر','مرفوض')).join('');
   const todayDec=(S.opmReviews||[]).filter(x=>String(x.decided_at||'').slice(0,10)===today || x.date===today).sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,8);
-  const KL={ task:'مهمة', pest:'مكافحة', facade_work:'واجهات', facade_order:'واجهات', attendance:'حضور' }, SL={ approved:'مقبول', returned:'اترجع', rejected:'مرفوض نهائي' };
+  const KL={ task:'مهمة', pest:'مكافحة', attendance:'حضور' }, SL={ approved:'مقبول', returned:'اترجع', rejected:'مرفوض نهائي' };
   const dl=(S.deliveries||[]).filter(d=>d.date===today), dlDone=dl.filter(d=>d.status==='completed').length;
   const od=(S.orders||[]).filter(o=>o.scheduled_date===today&&orderApproved(o)), odDone=od.filter(o=>o.status==='completed').length;
-  const total=P.tasks.length+P.att.length+P.pest.length+P.facade.length;
+  const total=P.tasks.length+P.att.length+P.pest.length;
   return `<div class="card" style="margin-bottom:14px;background:var(--ink);color:#fff;"><div style="font-weight:900;font-size:16px;">أهلًا ${esc(shownName(S.session.user.id)||'')} 👋</div>
     <div style="font-size:13px;opacity:.9;margin-top:4px;">${esc(dayLbl)} — ${total?`عندك <b>${total}</b> حاجة مستنية قرارك، مرتبة من الأهم للأقل:`:'مفيش حاجة مستنية قرارك دلوقتي ✅'}</div>
-    <div style="font-size:12px;opacity:.85;margin-top:8px;line-height:1.9;">① مهام مجدولة (${P.tasks.length}) ← ② تأكيد الحضور (${P.att.length}) ← ③ مكافحة الحشرات (${P.pest.length}) ← ④ نظافة الواجهات (${P.facade.length})</div></div>`
+    <div style="font-size:12px;opacity:.85;margin-top:8px;line-height:1.9;">① مهام مجدولة (${P.tasks.length}) ← ② تأكيد الحضور (${P.att.length}) ← ③ مكافحة الحشرات (${P.pest.length})</div></div>`
    + sec('①','مهام مجدولة اتعتمدت من المشرف الأول — مستنية قرارك',P.tasks.length,tasksHtml,'مفيش مهام مجدولة مستنية قرارك. أي مهمة تتعتمد هتظهر هنا فورًا ويجيلك إشعار.')
    + sec('②','تأكيد أعداد الحضور اليومي (من إداري HK)',P.att.length,attHtml,'مفيش أعداد حضور مستنية تأكيدك.')
    + sec('③','أعمال مكافحة الحشرات المنتهية — اعتماد بالتنسيق مع الفني',P.pest.length,pestHtml,'مفيش أعمال مكافحة مستنية اعتمادك.')
-   + sec('④','أعمال نظافة الواجهات المنتهية — اعتماد بالتنسيق مع الفني',P.facade.length,facHtml,'مفيش أعمال واجهات مستنية اعتمادك.')
-   + `<div class="section-title"><h2>⑤ للعلم فقط — النهارده</h2></div><div class="stat-row"><div class="stat mint"><div class="num">${dlDone}/${dl.length}</div><div class="lbl">وحدات تسليم منتهية</div></div><div class="stat blue"><div class="num">${odDone}/${od.length}</div><div class="lbl">خدمة مدفوعة منتهية</div></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${['orders','deliveries','pest','facade','attendance','violations'].map(t=>`<button class="ghost-btn" data-tab="${t}">${esc((tabsForRole('opm_sv').find(x=>x[0]===t)||[])[1]||t)}</button>`).join('')}</div>`
+   + `<div class="section-title"><h2>④ للعلم فقط — النهارده</h2></div><div class="stat-row"><div class="stat mint"><div class="num">${dlDone}/${dl.length}</div><div class="lbl">وحدات تسليم منتهية</div></div><div class="stat blue"><div class="num">${odDone}/${od.length}</div><div class="lbl">خدمة مدفوعة منتهية</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${['orders','deliveries','pest','attendance','violations'].map(t=>`<button class="ghost-btn" data-tab="${t}">${esc((tabsForRole('opm_sv').find(x=>x[0]===t)||[])[1]||t)}</button>`).join('')}</div>`
    + (todayDec.length?`<div class="section-title"><h2>قراراتك النهارده</h2></div><div class="card" style="margin-bottom:14px;">${todayDec.map(x=>`<div style="padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px;"><b>${KL[x.kind]||x.kind}</b> — ${SL[x.status]||x.status}${x.note?` — ${esc(x.note)}`:''}</div>`).join('')}</div>`:'');
 }
 async function opmDecide(kind,ref,decision,note,photos){
@@ -2630,7 +2605,7 @@ async function opmDecide(kind,ref,decision,note,photos){
 }
 async function refreshOpmSv(full){
   try{
-    await Promise.all([ refreshTodayTasks(), loadOpmReviews(), dbSelect('pest_control_requests').then(d=>{ if(d) S.pest=d; }), dbSelect('facade_works').then(d=>{ if(d) S.facade=d; }), dbSelect('paid_service_orders').then(d=>{ if(d) S.orders=d; }), loadAttendance() ]);
+    await Promise.all([ refreshTodayTasks(), loadOpmReviews(), dbSelect('pest_control_requests').then(d=>{ if(d) S.pest=d; }), dbSelect('paid_service_orders').then(d=>{ if(d) S.orders=d; }), loadAttendance() ]);
   }catch(e){ console.warn('refreshOpmSv',e); }
   if(full || (!S.modal && !hasUnsavedInput())) render();
 }
@@ -2673,7 +2648,6 @@ function renderHome(){
     { id:'deliveries', color:'mint', icon:'keyhand', label:'وحدات التسليم اليوم', data:S.deliveries, field:'date' },
     { id:'orders', color:'blue', icon:'dollar', label:'الخدمة المدفوعة اليوم', data:S.orders.filter(orderApproved), field:'scheduled_date' },
     { id:'pest', color:'coral', icon:'bug', label:'مكافحة الحشرات اليوم', data:S.pest||[], field:'scheduled_date' },
-    { id:'facade', color:'amber', icon:'building', label:'نظافة الواجهات اليوم', data:S.facade||[], field:'date' },
     { id:'waste', color:'ink', icon:'trash2', label:'رفع المخلفات اليوم', data:S.waste||[], field:'date' },
     { id:'tasks', color:'mint', icon:'list', label:'المهمات المجدولة اليوم', data:S.taskRuns||[], field:'date' },
   ];
@@ -2729,7 +2703,6 @@ function runSystemSearch(q){
     { tab:'deliveries', label:'تسليم وحدة', data:S.deliveries, title:d=>esc(d.unit_code||'-') },
     { tab:'orders', label:'خدمة مدفوعة', data:S.orders, title:o=>`${esc(o.unit_code||'-')} — ${ORDER_TYPE_LABEL[o.order_type]||o.order_type}` },
     { tab:'pest', label:'مكافحة حشرات', data:S.pest, title:p=>`${esc(p.unit_code||'-')} — ${PEST_TYPE_LABEL[p.service_type]||p.service_type}` },
-    { tab:'facade', label:'نظافة واجهات', data:S.facade, title:f=>esc(f.description||f.unit_code||'-') },
     { tab:'waste', label:'رفع مخلفات', data:S.waste, title:w=>esc(w.description||w.unit_code||'-') },
     { tab:'complaints', label:'شكوى', data:S.complaints, title:c=>`${esc(c.unit_code||'-')} — ${esc((c.description||'').slice(0,50))}` },
     { tab:'suppliers', label:'مورد', data:S.suppliers, title:s=>esc(s.name||'-') },
@@ -3614,9 +3587,8 @@ function bindOrders(){
 }
 async function loadOrders(){ S.orders = (await dbSelect('paid_service_orders')) ?? S.orders; }
 async function loadUnits(){ S.units = (await dbSelect('units_master')) ?? S.units; }
-const ORDER_TYPE_LABEL = { soft_cleaning:'Soft Cleaning', deep_cleaning:'Deep Cleaning', facade_cleaning:'Early Façade Cleaning' };
+const ORDER_TYPE_LABEL = { soft_cleaning:'Soft Cleaning', deep_cleaning:'Deep Cleaning' };
 const PAYMENT_STATUS_LABEL = { paid:'مدفوع', unpaid:'غير مدفوع' };
-const FACADE_FLAT_PRICE = 1000;
 const PRICE_BANDS = [
   { from:54,  to:100, deep_cleaning:880,  soft_cleaning:660 },
   { from:101, to:150, deep_cleaning:1200, soft_cleaning:900 },
@@ -3653,7 +3625,6 @@ async function fetchUnitLive(unit_code){
 }
 function findBand(bands, bua){ return bands.find(b=> bua>=b.from && bua<=b.to) || null; }
 async function calcOrderPrice(order_type, unit_code){
-  if(order_type==='facade_cleaning') return FACADE_FLAT_PRICE;
   const u = await fetchUnitLive(unit_code); if(!u) return null;
   const band = findBand(PRICE_BANDS, +u.bua);
   if(band) return band[order_type];
@@ -3764,10 +3735,9 @@ function bindPestOld(){
 }
 async function loadPest(){ S.pest = (await dbSelect('pest_control_requests')) ?? S.pest; }
 
-/* ============================= SERVICE LISTS: نظافة الواجهات / مكافحة الحشرات / رفع المخلفات ============================= */
+/* ============================= SERVICE LISTS: مكافحة الحشرات / رفع المخلفات ============================= */
 // قوائم منفصلة تمامًا عن الزونات والمهمات المجدولة بتاعة الهاوسكيبنج: قائمة كبيرة فيها بنود (حطات / مهام)، وكل بند بيتعلّم عليه بالوقت واليوم
 const SVC = {
-  facade:{ role:'facade_sv', title:'نظافة الواجهات', unit:'حطة' },
   pest:{ role:'pest_sv', title:'مكافحة الحشرات', unit:'بند' },
   waste:{ role:'waste_sv', title:'رفع المخلفات', unit:'بند' },
 };
@@ -3784,26 +3754,8 @@ function myCheckin(svc){
   return (S.svcPresence||[]).filter(p=>p.user_id===me && p.service===svc && p.date===S.today).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0] || null;
 }
 let svcResetCalled=false;
-const FACADE_RESET_DAYS=60;
-// عمارات E1 / E2 = "مرحلة" (مش برج) ودورة التصفير بتاعتها 180 يوم (العمود cycle_days في svc_lists)؛ الأبراج 60 يوم
-function facadeIsBuilding(l){ return /عمارات|(^|[^a-z0-9])e\s*-?\s*[12](?![0-9])/i.test(String((l&&l.name)||'')); }
-function facadeDays(l){ return (l&&l.cycle_days)||FACADE_RESET_DAYS; }
-function facadeNoun(l){ return facadeIsBuilding(l)?'المرحلة':'البرج'; }
-function facadeCycleInfo(l){
-  if(!l || !l.completed_at) return null;
-  const end=new Date(l.completed_at).getTime()+facadeDays(l)*86400000;
-  const left=Math.max(0,Math.ceil((end-Date.now())/86400000));
-  return { left, endDate:new Date(end).toLocaleDateString('ar-EG',{ timeZone:'Africa/Cairo', day:'numeric', month:'numeric', year:'numeric' }) };
-}
-function facadeFinishHtml(svc,l){
-  if(svc!=='facade') return '';
-  const role=S.profile.role; const isMgr=role==='admin'||role==='opm'; const canAct=isMgr||role==='facade_sv';
-  const info=facadeCycleInfo(l);
-  if(info) return `<div style="font-size:11.5px;margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><span style="color:var(--mint);font-weight:800;">✅ تم الانتهاء من ${facadeNoun(l)} — هيتصفّر بعد ${info.left} يوم (${esc(info.endDate)})</span>${isMgr?`<button class="ghost-btn" style="padding:3px 10px;font-size:11px;" data-svc-unfinish="${l.id}">إلغاء الانتهاء</button>`:''}</div>`;
-  return canAct? `<div style="margin-top:6px;"><button class="ghost-btn" style="padding:5px 12px;font-size:12px;" data-svc-finish="${l.id}">✅ تم الانتهاء من ${facadeNoun(l)}</button></div>` : '';
-}
 async function loadSvcData(){
-  if(!svcResetCalled){ svcResetCalled=true; try{ await sb.rpc('reset_facade_cycles'); }catch(e){} try{ await sb.rpc('reset_waste_daily'); }catch(e){} }
+  if(!svcResetCalled){ svcResetCalled=true; try{ await sb.rpc('reset_waste_daily'); }catch(e){} }
   const d=new Date(); d.setDate(d.getDate()-14); const from=dateStr(d);
   const [lists, items, pres] = await Promise.all([
     dbSelect('svc_lists'), dbSelect('svc_items'),
@@ -3818,15 +3770,14 @@ function renderSvcCheckin(svc){
   const ci=myCheckin(svc); const editing = !ci || S.svcCheckinEdit===svc;
   const SH = { morning:'صباحي', evening:'مسائي' };
   if(!editing) return `<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-    <div><div style="font-size:12px;color:var(--text-dim);">الحاضر دلوقتي</div><b style="font-size:15px;">${esc(ci.person_name)}</b> <span class="tag-shift ${ci.shift==='evening'?'evening':'morning'}">${SH[ci.shift]||''}</span>${svc==='facade'&&ci.workers!=null?` <span style="font-size:13px;font-weight:800;">· 👷 ${esc(ci.workers)} عامل</span>`:''}</div>
+    <div><div style="font-size:12px;color:var(--text-dim);">الحاضر دلوقتي</div><b style="font-size:15px;">${esc(ci.person_name)}</b> <span class="tag-shift ${ci.shift==='evening'?'evening':'morning'}">${SH[ci.shift]||''}</span></div>
     <button class="ghost-btn" id="svc-ci-edit">تغيير الشخص / الشفت</button></div>`;
   return `<div class="card" style="margin-bottom:14px;border-color:var(--brand);">
     <h3 style="margin:0 0 8px;font-size:14px;">${ci?'تغيير الحاضر':'سجّل حضورك النهاردة'}</h3>
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;line-height:1.7;">اكتب اسمك والشفت اللي حضرت فيه — بيظهر للإدارة و OPM، وبيتسجّل مع أي بند بتعلّم عليه.</p>
-    <div style="display:grid;grid-template-columns:${svc==='facade'?'2fr 1fr 1fr':'2fr 1fr'};gap:10px;">
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
       <div class="form-row"><label>الاسم</label><input id="svc-ci-name" value="${esc((ci&&ci.person_name)||S.profile.full_name||'')}"></div>
       <div class="form-row"><label>الشفت</label><select id="svc-ci-shift"><option value="morning" ${ci&&ci.shift==='morning'?'selected':''}>صباحي</option><option value="evening" ${ci&&ci.shift==='evening'?'selected':''}>مسائي</option></select></div>
-      ${svc==='facade'?`<div class="form-row"><label>عدد العمالة</label><input type="number" min="0" inputmode="numeric" id="svc-ci-workers" value="${ci&&ci.workers!=null?esc(ci.workers):''}" placeholder="مثال: 12"></div>`:''}
     </div>
     <div style="display:flex;gap:8px;"><button class="primary-btn" id="svc-ci-save">حفظ</button>${ci?'<button class="ghost-btn" id="svc-ci-cancel">إلغاء</button>':''}</div>
   </div>`;
@@ -3852,7 +3803,7 @@ function renderSvcList(svc, l, isMgr, canMark){
       <b>${esc(it.label)}</b>${it.done?`<small>✓ ${esc(fmtCairo(it.done_at))}</small><small>${esc(cleanStored(it.done_by_name))}${it.done_shift?' · '+(it.done_shift==='evening'?'مسائي':'صباحي'):''}</small>`:''}</button>`).join('')}</div>`
     : '<p style="font-size:12.5px;color:var(--text-dim);">القائمة لسه فاضية.</p>');
   return `<details class="card" data-svc-open="${l.id}" ${S.openSvc.has(l.id)?'open':''} style="margin-bottom:12px;">
-    <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:14.5px;">${esc(l.name)}</b><span style="font-size:12px;color:var(--text-dim);">${(svc==='facade'&&l.completed_at)?`<span style="color:var(--mint);font-weight:800;">⏳ ${facadeCycleInfo(l).left} يوم</span> · `:''}${p.done}/${p.total} · <b style="color:var(--mint);">${p.pct}%</b></span></summary>
+    <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:14.5px;">${esc(l.name)}</b><span style="font-size:12px;color:var(--text-dim);">${p.done}/${p.total} · <b style="color:var(--mint);">${p.pct}%</b></span></summary>
     <div style="margin-top:12px;">
       ${isMgr?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
         <button class="ghost-btn" data-svc-manage="${l.id}">${manage?'إنهاء التعديل':'تعديل البنود'}</button>
@@ -3874,13 +3825,13 @@ function renderSvcSection(svc){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h3 style="margin:0;font-size:14px;">نسبة الإنجاز — ${cfg.title}</h3><b style="color:var(--mint);font-size:16px;">${overall}%</b></div>
     ${lists.length? lists.map(l=>{ const p=svcProgress(l.id); return `<div style="margin:12px 0;">
       <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;"><span>${esc(l.name)}</span><span>${p.done}/${p.total} · ${p.pct}%</span></div>
-      <div class="svc-bar"><div style="width:${p.pct}%"></div></div>${facadeFinishHtml(svc,l)}</div>`; }).join('') : '<p style="font-size:12.5px;color:var(--text-dim);margin:6px 0 0;">لسه مفيش قوائم'+(isMgr?' — ضيف قائمة جديدة من الزرار تحت.':'.')+'</p>'}
+      <div class="svc-bar"><div style="width:${p.pct}%"></div></div></div>`; }).join('') : '<p style="font-size:12.5px;color:var(--text-dim);margin:6px 0 0;">لسه مفيش قوائم'+(isMgr?' — ضيف قائمة جديدة من الزرار تحت.':'.')+'</p>'}
   </div>
   ${isMgr? `<div class="toolbar"><button class="primary-btn" id="svc-add-list">${ICON.plus()} قائمة جديدة</button></div>` : ''}
   ${lists.map(l=>renderSvcList(svc,l,isMgr,canMark)).join('')}
   ${isMgr? `<div class="card" style="margin:14px 0;"><h3 style="margin:0 0 8px;font-size:14px;">مين كان موجود (حضور مشرف ${cfg.title})</h3>
-    <div class="tbl-wrap" style="box-shadow:none;margin-bottom:0;"><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>الاسم</th><th>الشفت</th>${svc==='facade'?'<th>العمالة</th>':''}<th>الحساب</th></tr></thead><tbody>
-    ${rows.length? rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(fmtCairo(r.created_at).split(/[،,]/).pop().trim())}</td><td>${esc(r.person_name||'-')}</td><td>${r.shift==='evening'?'مسائي':'صباحي'}</td>${svc==='facade'?`<td>${r.workers!=null?esc(r.workers):'-'}</td>`:''}<td>${esc(((S.users.find(u=>u.id===r.user_id)||{}).full_name)||'-')}</td></tr>`).join('') : `<tr><td colspan="${svc==='facade'?6:5}" style="text-align:center;padding:16px;color:var(--text-dim);">لسه محدش سجّل حضوره</td></tr>`}
+    <div class="tbl-wrap" style="box-shadow:none;margin-bottom:0;"><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>الاسم</th><th>الشفت</th><th>الحساب</th></tr></thead><tbody>
+    ${rows.length? rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(fmtCairo(r.created_at).split(/[،,]/).pop().trim())}</td><td>${esc(r.person_name||'-')}</td><td>${r.shift==='evening'?'مسائي':'صباحي'}</td><td>${esc(((S.users.find(u=>u.id===r.user_id)||{}).full_name)||'-')}</td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text-dim);">لسه محدش سجّل حضوره</td></tr>`}
     </tbody></table></div></div>` : ''}
   `;
 }
@@ -3901,7 +3852,6 @@ function bindSvc(svc){
     if(!name){ toast('اكتب الاسم',false); return; }
     cs.disabled=true;
     const row={ id:uid('svp'), date:S.today, service:svc, user_id:S.session.user.id, person_name:name, shift };
-    if(svc==='facade'){ const wn=parseInt((document.getElementById('svc-ci-workers')||{}).value,10); if(!(wn>=0)){ toast('اكتب عدد العمالة',false); cs.disabled=false; return; } row.workers=wn; }
     if(await dbInsert('svc_presence',[row])){ S.svcCheckinEdit=null; await refreshSvc(); toast('تم تسجيل الحضور',true); } else cs.disabled=false;
   };
   document.querySelectorAll('[data-svc-toggle]').forEach(b=>b.onclick=()=>svcToggle(b.dataset.svcToggle));
@@ -3933,23 +3883,6 @@ function bindSvc(svc){
     const it=S.svcItems.find(x=>x.id===b.dataset.svcDel); if(it) S.openSvc.add(it.list_id);
     if(await dbDelete('svc_items',b.dataset.svcDel)){ await refreshSvc(); toast('تم الحذف',true); }
   });
-  // أوردرات الواجهات (الخدمة المدفوعة) لمشرف الواجهات: تغيير الحالة بس
-  document.querySelectorAll('[data-fsv-ord]').forEach(sel=>sel.onchange=()=>handleStatusSelectChange('paid_service_orders', sel.dataset.fsvOrd, sel.value, loadOrders));
-  document.querySelectorAll('[data-svc-finish]').forEach(b=>b.onclick=async ()=>{
-    const l=(S.svcLists||[]).find(x=>x.id===b.dataset.svcFinish); if(!l) return;
-    if(!confirm('تأكيد إنك خلّصت "'+l.name+'"؟\nالعداد هيبدأ دلوقتي، وبعد '+facadeDays(l)+' يوم نسبة الإنجاز بتاعته هتتصفّر أوتوماتيك.')) return;
-    b.disabled=true;
-    const {error}=await sb.rpc('complete_facade_tower',{ p_list_id:l.id });
-    if(error){ toast('حصل خطأ: '+error.message,false); b.disabled=false; return; }
-    await refreshSvc(); toast('تم تسجيل الانتهاء من '+facadeNoun(l)+' — العداد بدأ',true);
-  });
-  document.querySelectorAll('[data-svc-unfinish]').forEach(b=>b.onclick=async ()=>{
-    const l=(S.svcLists||[]).find(x=>x.id===b.dataset.svcUnfinish); if(!l) return;
-    if(!confirm('تلغي "الانتهاء" من "'+l.name+'" وتوقف العداد؟')) return;
-    const {error}=await sb.rpc('cancel_facade_tower_completion',{ p_list_id:l.id });
-    if(error){ toast('حصل خطأ: '+error.message,false); return; }
-    await refreshSvc(); toast('تم إلغاء الانتهاء',true);
-  });
 }
 async function svcToggle(itemId){
   const it=(S.svcItems||[]).find(x=>x.id===itemId); if(!it) return;
@@ -3970,51 +3903,12 @@ async function svcToggle(itemId){
   Object.assign(it,patch); S.openSvc.add(it.list_id); render(); window.scrollTo(0,y);
   toast(it.done?'تم تسجيل الانتهاء — الإدارة و OPM هيوصلهم إشعار':'تم الإلغاء',true);
 }
-function renderFacadeOrdersForSV(){
-  const list=(S.orders||[]).filter(o=>o.order_type==='facade_cleaning' && orderApproved(o)).sort((a,b)=>String(b.scheduled_date).localeCompare(String(a.scheduled_date)));
-  return `<div class="section-title"><h2>أوردرات نظافة الواجهات (الخدمة المدفوعة)</h2></div>
-  <div class="tbl-wrap"><table><thead><tr><th>رقم الوحدة</th><th>التاريخ</th><th>الميعاد</th><th>ملاحظات</th><th>الحالة</th></tr></thead><tbody>
-  ${list.length? list.map(o=>`<tr><td>${esc(o.unit_code||'-')}</td><td>${esc(o.scheduled_date||'-')}</td><td>${fmt12(o.scheduled_time,'-')}</td><td style="white-space:normal;min-width:150px;max-width:260px;word-break:break-word;line-height:1.6;">${esc(o.opm_notes||'-')}</td>
-    <td><select data-fsv-ord="${o.id}"><option value="scheduled" ${o.status==='scheduled'?'selected':''}>مجدولة</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>جاري العمل</option><option value="completed" ${o.status==='completed'?'selected':''}>تم الانتهاء</option>${o.status==='postponed'?'<option value="postponed" selected>تم التأجيل (قديم)</option>':''}</select></td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-dim);">لا توجد أوردرات</td></tr>'}
-  </tbody></table></div>`;
-}
-/* ============================= FACADE CLEANING ============================= */
 function svcRepBtn(sv){ const r=S.profile.role; return (r==='admin'||r==='opm')?`<div class="toolbar" style="margin-bottom:10px;"><button class="primary-btn" id="${sv}-report">📊 تقارير ${SVC_REP_NAME[sv]} (يوم بيوم)</button></div>`:''; }
 function bindSvcRepBtn(sv){ const b=document.getElementById(sv+'-report'); if(b) b.onclick=()=>{ S.modal={type:'wasteReport'}; loadWasteReport(S.today,sv); }; }
-function renderFacade(){
-  const role=S.profile.role;
-  return svcRepBtn('facade') + renderSvcSection('facade') + (role==='facade_sv' ? renderFacadeOrdersForSV() : '<div class="section-title"><h2>أعمال نظافة الواجهات</h2></div>' + renderFacadeOld());
-}
-function bindFacade(){ bindSvcRepBtn('facade'); bindSvc('facade'); if(S.profile.role!=='facade_sv') bindFacadeOld(); }
 function renderPest(){ return svcRepBtn('pest') + renderPestSched() + renderSvcSection('pest') + '<div class="section-title"><h2>طلبات مكافحة الحشرات</h2></div>' + renderPestOld(); }
 function bindPest(){ bindSvcRepBtn('pest'); bindPestSched(); bindSvc('pest'); bindPestOld(); }
 function renderWaste(){ const isMgrW=(S.profile.role==='admin'||S.profile.role==='opm'); return (isMgrW?'<div class="toolbar" style="margin-bottom:10px;"><button class="primary-btn" id="waste-report">📊 تقارير رفع المخلفات (يوم بيوم)</button></div>':'') + renderSvcSection('waste') + '<div class="section-title"><h2>أعمال رفع المخلفات</h2></div>' + renderWasteOld(); }
 function bindWaste(){ bindSvc('waste'); bindWasteOld(); const wr=document.getElementById('waste-report'); if(wr) wr.onclick=()=>{ S.modal={type:'wasteReport'}; loadWasteReport(S.today,'waste'); }; }
-function renderFacadeOld(){
-  const role=S.profile.role;
-  const canCreate = role==='admin'||role==='opm';
-  const list = S.facade.filter(f=>f.date===S.facadeDate);
-  return `
-  <div class="toolbar">
-    <div class="fgroup"><label>التاريخ</label><input type="date" id="fc-date" value="${S.facadeDate}"></div>
-    ${canCreate?`<button class="primary-btn" id="fc-add">${ICON.plus()} إضافة عمل</button>`:''}
-  </div>
-  <div class="tbl-wrap"><table><thead><tr><th>الوصف</th><th>الحالة</th><th></th></tr></thead><tbody>
-  ${list.length? list.map(f=>{
-    return `<tr>
-      <td>${esc(f.description||'-')}</td><td>${statusBadge(f.status)}</td>
-      <td>${f.status==='scheduled'?`<button class="ghost-btn" data-fc-complete="${f.id}">تم الانتهاء</button>`:(f.has_photo?`<button class="ghost-btn" data-view-photo="fac|${f.id}">📷 الصورة</button>`:'')}</td>
-    </tr>`;
-  }).join(''): `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-dim);">لا توجد أعمال في هذا اليوم</td></tr>`}
-  </tbody></table></div>`;
-}
-function bindFacadeOld(){
-  document.getElementById('fc-date').onchange=e=>{ S.facadeDate=e.target.value; render(); };
-  const add=document.getElementById('fc-add'); if(add) add.onclick=()=>{ S.modal={type:'addFacade'}; render(); };
-  document.querySelectorAll('[data-fc-complete]').forEach(b=>b.onclick=()=>{ S.modal={type:'completeFacade', id:b.dataset.fcComplete}; render(); });
-}
-async function loadFacade(){ S.facade = (await dbSelect('facade_works')) ?? S.facade; }
-
 /* ============================= WASTE REMOVAL ============================= */
 function renderWasteOld(){
   const role=S.profile.role;
@@ -5194,7 +5088,7 @@ function renderReports(){
       <div style="display:flex;gap:6px;"><button class="ghost-btn" data-dr-view="${r.id}">عرض</button>${(S.profile.role==='admin'||S.profile.role==='opm')?`<button class="ghost-btn danger" data-dr-del="${r.id}" title="حذف التقرير">🗑️</button>`:''}</div></div>`).join('');
   const card=`<div class="card" style="margin-bottom:14px;">
     <h3 style="margin-top:0;">التقرير التشغيلي</h3>
-    <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;line-height:1.8;">بتطلّع تقرير بحالة اللحظة دي: الهيكل والحضور والغياب والمهام والتسليمات والخدمة المدفوعة والآفات والواجهات. بعدها تقدر تبعته من إيميلك لأي حد وقت ما تحتاج. التقارير بتتحفظ هنا 30 يوم.</p>
+    <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;line-height:1.8;">بتطلّع تقرير بحالة اللحظة دي: الهيكل والحضور والغياب والمهام والتسليمات والخدمة المدفوعة والآفات. بعدها تقدر تبعته من إيميلك لأي حد وقت ما تحتاج. التقارير بتتحفظ هنا 30 يوم.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <button class="primary-btn" id="dr-gen">🔄 توليد تقرير دلوقتي</button>
       <button class="ghost-btn" id="dr-mail">📧 إرسال بالإيميل (مرفق)</button>
@@ -5259,7 +5153,7 @@ function bindReports(){
 // بيقرا من جدول audit_log (التسجيل بيتم جوه الداتا بيز بتريجر، شغّل update_v22_audit_log.sql مرة واحدة). للأدمن وOPM بس.
 Object.assign(S,{ logs:{ date:'', rows:[], logins:[], loaded:false, busy:false, err:'', user:'', sect:'', q:'' }, audHist:{ loading:false, rows:[], err:'' } });
 const AUD_T={ delivery_units:'وحدة التسليم', unit_notes:'ملاحظة على وحدة', paid_service_orders:'أوردر خدمة مدفوعة', side_service_units:'وحدة خدمات جانبية', pest_control_requests:'طلب مكافحة', task_lists:'قائمة مهام', task_items:'بند مهمة', task_runs:'تنفيذ قائمة مهام', task_run_items:'بند مهمة', svc_lists:'قائمة', svc_items:'بند', pest_schedule_rows:'بند جدول المكافحة', pest_schedule_done:'بند مكافحة', attendance_records:'سجل حضور', attendance_edit_requests:'طلب تعديل حضور', daily_presence:'حضور اليوم', hk_zone_assignments:'توزيع زون', hk_supervisor_assignments:'توزيع مشرف', hk_worker_counts:'عدد عمال', hk_labor_distribution:'توزيع عمالة', urgent_tasks:'تاسك مستعجل', emergency_alerts:'بلاغ طوارئ', complaints:'شكوى', client_violations:'مخالفة عميل', suppliers:'مورد', supplier_kpi:'تقييم مورد', supplier_invoices:'فاتورة مورد', card_handover:'استلام كرت', profiles:'مستخدم', user_qr_tokens:'كود QR', verify_sessions:'جلسة تحقق', verify_checks:'رد تحقق', verify_settings:'نطاق التحقق', manpower_settings:'إعدادات العمالة', login:'تسجيل دخول' };
-const AUD_SECT={ 'وحدات التسليم':['delivery_units','unit_notes'], 'الخدمة المدفوعة':['paid_service_orders'], 'خدمات جانبية':['side_service_units'], 'المهام المجدولة':['task_lists','task_items','task_runs','task_run_items'], 'مكافحة الحشرات':['pest_control_requests','pest_schedule_rows','pest_schedule_done'], 'الواجهات والمخلفات':['svc_lists','svc_items'], 'الحضور والتوزيع':['attendance_records','attendance_edit_requests','daily_presence','hk_zone_assignments','hk_supervisor_assignments','hk_worker_counts','hk_labor_distribution'], 'التحقق من الهوية':['verify_sessions','verify_checks','verify_settings'], 'المخالفات والشكاوى والطوارئ':['client_violations','complaints','urgent_tasks','emergency_alerts'], 'الموردين':['suppliers','supplier_kpi','supplier_invoices'], 'المستخدمين والدخول':['profiles','user_qr_tokens','card_handover','login'], 'إعدادات':['manpower_settings'] };
+const AUD_SECT={ 'وحدات التسليم':['delivery_units','unit_notes'], 'الخدمة المدفوعة':['paid_service_orders'], 'خدمات جانبية':['side_service_units'], 'المهام المجدولة':['task_lists','task_items','task_runs','task_run_items'], 'مكافحة الحشرات':['pest_control_requests','pest_schedule_rows','pest_schedule_done'], 'المخلفات':['svc_lists','svc_items'], 'الحضور والتوزيع':['attendance_records','attendance_edit_requests','daily_presence','hk_zone_assignments','hk_supervisor_assignments','hk_worker_counts','hk_labor_distribution'], 'التحقق من الهوية':['verify_sessions','verify_checks','verify_settings'], 'المخالفات والشكاوى والطوارئ':['client_violations','complaints','urgent_tasks','emergency_alerts'], 'الموردين':['suppliers','supplier_kpi','supplier_invoices'], 'المستخدمين والدخول':['profiles','user_qr_tokens','card_handover','login'], 'إعدادات':['manpower_settings'] };
 const AUD_F={ status:'الحالة', notes:'الملاحظات', note:'الملاحظة', unit_code:'كود الوحدة', date:'التاريخ', client_arrival_time:'ميعاد وصول العميل', special_instructions:'تعليمات خاصة', postpone_reason:'سبب التأجيل', cancel_reason:'سبب الإلغاء', assigned_supervisor_id:'المشرف المسؤول', assigned_to:'المسؤول', price:'السعر', payment_status:'حالة الدفع', payment_photo:'صورة الدفع', approval_status:'حالة الاعتماد', extra_reason:'سبب الطلب الإضافي', opm_notes:'ملاحظات OPM', client_info:'بيانات العميل', scheduled_date:'تاريخ التنفيذ', scheduled_time:'ميعاد التنفيذ', order_type:'نوع الخدمة', service_type:'نوع الخدمة', photo:'الصورة', done:'تم التنفيذ', done_by_name:'نفّذه', name:'الاسم', label:'البند', active:'نشط', role:'الدور', full_name:'الاسم', shift:'الوردية', phase:'المرحلة', title:'العنوان', details:'التفاصيل', description:'الوصف', open_time:'وقت الفتح', close_time:'وقت الإغلاق', frequency:'التكرار', supervisor_marked_done:'علّم المشرف إنه خلّص', review_status:'مراجعة المشرف الأول', review_note:'ملاحظة المراجعة', rework_count:'عدد مرات الإعادة', completed_at:'وقت الإنجاز', verified_by:'اعتمده', reviewed_by:'راجعه', holder_name:'اسم المستلم', amount:'المبلغ', discount:'الخصم', score:'التقييم', month:'الشهر', budget:'الميزانية', workers:'عدد العمال', place:'المكان', present:'حاضر', actual_name:'الاسم الفعلي', moved_to_evening:'اتنقل للمسائية', workers_count:'عدد العمال', supervisors_count:'عدد المشرفين', building:'العمارة', floor_no:'الدور', apartment:'الشقة', type:'النوع', location:'المكان', message:'الرسالة', reason:'السبب', request_reason:'السبب', changes:'التعديلات', token:'التوكن', email:'الإيميل', value:'القيمة', radius_m:'نصف القطر (م)', lat:'خط العرض', lng:'خط الطول', task:'البند', weekday:'اليوم', start_time:'من', end_time:'إلى', position:'الترتيب', paid_at:'تاريخ السداد', invoice_date:'تاريخ الفاتورة', supervisor_name:'المشرف', worker_count:'عدد العمال', summary:'الملخص' };
 const AUD_HIDE=new Set(['id','created_by','delivery_unit_id','list_id','run_id','item_id','session_id','row_id','user_id','supervisor_id','record_id','requested_by','decided_by','updated_by','approved_by','assigned_by','completed_by','marked_by','done_by','status_by','key','photo_count','has_photo','sort_order','zone_id','unit_label','last_reset_at','service','kind']);
 const AUD_VAL={ payment_status:{ paid:'مدفوع', unpaid:'غير مدفوع' }, approval_status:{ approved:'معتمد', pending:'بانتظار الاعتماد', rejected:'مرفوض' }, shift:{ morning:'صباحية', evening:'مسائية', both:'الاتنين', emergency:'طوارئ' }, order_type:{ soft_cleaning:'نظافة عادية', deep_cleaning:'نظافة عميقة' }, service_type:{ integrated:'خدمة متكاملة', modifications:'تعديلات', full_service:'خدمة كاملة', inspection:'معاينة', flying_spray:'رش طائر', crawling_spray:'رش زاحف', specialized_spray:'رش متخصص', rodent_control:'مكافحة قوارض' }, review_status:{ ok:'مطابق', not_ok:'غير مطابق' }, frequency:{ daily:'يومي', weekly:'أسبوعي', monthly:'شهري' } };
@@ -5598,7 +5492,7 @@ function bindMrEdit(){
 
 /* ============================= WASTE DAILY REPORT ============================= */
 Object.assign(S,{ wasteRep:null });
-const SVC_REP_NAME={ waste:'رفع المخلفات', facade:'نظافة الواجهات', pest:'مكافحة الحشرات' };
+const SVC_REP_NAME={ waste:'رفع المخلفات', pest:'مكافحة الحشرات' };
 function wasteSv(){ return (S.wasteRep&&S.wasteRep.service)||'waste'; }
 async function loadWasteReport(date,service){
   const sv=service||wasteSv();
@@ -5613,13 +5507,11 @@ async function loadWasteReport(date,service){
     S.wasteRep={ date, service:sv, loading:false, rows:[], pres:pr.data||[], sched:rw.data||[], schedDone:dn.data||[] }; render(); return;
   }
   const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
-  const logQ = sv==='facade'
-    ? sb.from('svc_item_log').select('*').eq('service',sv).lte('log_date',addDays(date,1)).order('done_at').range(0,4999)
-    : sb.from('svc_item_log').select('*').eq('service',sv).gte('log_date',addDays(date,-1)).lte('log_date',addDays(date,1)).order('done_at');
+  const logQ = sb.from('svc_item_log').select('*').eq('service',sv).gte('log_date',addDays(date,-1)).lte('log_date',addDays(date,1)).order('done_at');
   const [lg,pr]=await Promise.all([ logQ, sb.from('svc_presence').select('*').eq('service',sv).eq('date',date).order('created_at') ]);
   if(lg.error){ toast('تعذّر تحميل التقرير — شغّل update_v16.sql ('+lg.error.message+')',false); S.wasteRep={ date, service:sv, loading:false, rows:[], pres:[] }; render(); return; }
   const allRows=lg.data||[];
-  S.wasteRep={ date, service:sv, loading:false, rows:allRows.filter(x=>svcLogDay(x)===date), cum: sv==='facade'? allRows.filter(x=>svcLogDay(x)<=date) : null, pres:pr.data||[] }; render();
+  S.wasteRep={ date, service:sv, loading:false, rows:allRows.filter(x=>svcLogDay(x)===date), pres:pr.data||[] }; render();
 }
 function violCairoDay(iso){ if(!iso) return ''; try{ return new Date(iso).toLocaleDateString('en-CA',{ timeZone:'Africa/Cairo' }); }catch(e){ return String(iso).slice(0,10); } }
 function svcLogDay(x){ return x.done_at ? violCairoDay(x.done_at) : String(x.log_date||'').slice(0,10); }
@@ -5641,16 +5533,6 @@ function wasteReportModel(){
     const items=svcItemsOf(l.id);
     const done=rows.filter(x=>x.list_id===l.id);
     const doneIds=new Set(done.map(x=>x.item_id));
-    if(wasteSv()==='facade' && r.cum){
-      // الواجهات شغل تراكمي على دورة: المتبقي = اللي لسه ما اتعملش في الدورة، مش اللي ما اتعملش النهارده بس
-      const resetDay=l.last_reset_at? violCairoDay(l.last_reset_at):'';
-      const known=!resetDay || (r.date>=resetDay);
-      const cumIds=new Set(r.cum.filter(x=>x.list_id===l.id && (!resetDay || svcLogDay(x)>=resetDay)).map(x=>x.item_id));
-      const isToday=r.date>=S.today;
-      const cumDone = isToday ? items.filter(i=>i.done).length : (known ? items.filter(i=>cumIds.has(i.id)).length : null);
-      const notDone = cumDone===null ? [] : (isToday ? items.filter(i=>!i.done) : items.filter(i=>!cumIds.has(i.id))).map(i=>i.label);
-      return { name:l.name, total:items.length, done, notDone, cumDone };
-    }
     return { name:l.name, total:items.length, done, notDone:items.filter(i=>!doneIds.has(i.id)).map(i=>i.label) };
   });
   const known=new Set(svcListsOf(wasteSv()).map(l=>l.id));
@@ -6499,7 +6381,6 @@ function getReportData(){
     deliv: dedupeDeliveries((S.deliveries||[]).concat(S.deliveriesHist||[]).filter(d=>inRange(d.date))),
     orders: S.orders.filter(o=>inRange(o.scheduled_date)),
     pest: (S.pest||[]).filter(p=>inRange(p.scheduled_date)),
-    facade: (S.facade||[]).filter(f=>inRange(f.date)),
     waste: (S.waste||[]).filter(w=>inRange(w.date)),
     checklist: (S.taskRuns||[]).concat(S.taskRunsHist||[]).filter(c=>inRange(c.date)).map(c=>({...c, list_name:((S.taskLists||[]).find(l=>l.id===c.list_id)||{}).name||''})),
     attendance: S.attendance.filter(a=>inRange(a.date)),
@@ -6507,7 +6388,7 @@ function getReportData(){
 }
 function renderReportsMain(){
   const from=S.reportFrom, to=S.reportTo, type=S.reportType;
-  const { deliv, orders, pest, facade, waste, checklist, attendance } = getReportData();
+  const { deliv, orders, pest, waste, checklist, attendance } = getReportData();
 
   const toolbar = `<div class="toolbar">
     <div class="fgroup"><label>من تاريخ</label><input type="date" id="rp-from" value="${from}"></div>
@@ -6543,7 +6424,6 @@ function renderReportsMain(){
     deliveries: { rows:deliv, cols:[['unit_code','كود الوحدة'],['date','التاريخ'],['status','الحالة'],['postpone_reason','سبب التأجيل']] },
     orders: { rows:orders, cols:[['unit_code','رقم الوحدة'],['client_info','رقم Sales Force'],['order_type','النوع'],['price','السعر'],['payment_status','حالة الدفع'],['scheduled_date','التاريخ'],['status','الحالة'],['postpone_reason','سبب التأجيل'],['cancel_reason','سبب الإلغاء']] },
     pest: { rows:pest, cols:[['unit_code','كود الوحدة'],['service_type','النوع'],['price','السعر'],['payment_status','حالة الدفع'],['scheduled_date','التاريخ'],['status','الحالة']] },
-    facade: { rows:facade, cols:[['description','الوصف'],['date','التاريخ'],['status','الحالة']] },
     waste: { rows:waste, cols:[['description','الوصف'],['date','التاريخ'],['status','الحالة']] },
     checklist: { rows:checklist, cols:[['date','التاريخ'],['list_name','القائمة'],['status','الحالة']] },
     attendance: { rows:attendance, cols:[['date','التاريخ'],['shift','الوردية'],['supervisor_count','مشرف'],['worker_count','عامل'],['status','الحالة']] },
@@ -6934,7 +6814,6 @@ function renderModal(){
     <div class="form-row"><label>نوع الخدمة</label><select id="m-ord-type">
       <option value="soft_cleaning" ${o.order_type==='soft_cleaning'?'selected':''}>Soft Cleaning</option>
       <option value="deep_cleaning" ${o.order_type==='deep_cleaning'?'selected':''}>Deep Cleaning</option>
-      <option value="facade_cleaning" ${o.order_type==='facade_cleaning'?'selected':''}>Early Façade Cleaning</option>
     </select></div>
     <div id="ord-price-msg" style="font-size:12px;margin:-4px 0 10px;"></div>
     <div class="form-row"><label>السعر (يدوي، لو محتاج تعدّله)</label><input type="number" id="m-ord-price-override" value="${o.price!=null?o.price:''}"></div>
@@ -6973,7 +6852,7 @@ function renderModal(){
     ${ex?`<div style="background:var(--amber-light);color:var(--amber);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.7;">${isAppr?'الأوردر ده زيادة عن الحد اليومي ('+MAX_ORDERS_PER_DAY+')، وبما إنك من المعتمدين هيتسجّل مباشرة.':'الأوردر ده زيادة عن الحد اليومي ('+MAX_ORDERS_PER_DAY+'). هيتبعت لموافقة الإدارة و OPM، ومش هيظهر للمشرفين إلا بعد الموافقة.'}</div>`:''}
     <div class="form-row"><label>رقم الوحدة</label><input id="m-ord-unit" list="units-datalist" placeholder="اكتب كود الوحدة"></div>
     <datalist id="units-datalist">${S.units.map(u=>`<option value="${esc(u.unit_code)}">${esc(u.unit_type)} — ${u.bua} م²</option>`).join('')}</datalist>
-    <div class="form-row"><label>نوع الخدمة</label><select id="m-ord-type"><option value="soft_cleaning">Soft Cleaning</option><option value="deep_cleaning">Deep Cleaning</option><option value="facade_cleaning">Early Façade Cleaning</option></select></div>
+    <div class="form-row"><label>نوع الخدمة</label><select id="m-ord-type"><option value="soft_cleaning">Soft Cleaning</option><option value="deep_cleaning">Deep Cleaning</option></select></div>
     <div id="ord-price-msg" style="font-size:12px;margin:-4px 0 10px;"></div>
     <div class="form-row"><label>التاريخ</label><input type="date" id="m-ord-date" value="${S.today}"></div>
     ${ex?'':'<div id="ord-availability-msg" style="font-size:12px;margin:-4px 0 10px;"></div>'}
@@ -7055,8 +6934,8 @@ function renderModal(){
       <button class="ghost-btn" id="em-copy">نسخ الرسالة</button>
     </div>`);
   if(m.type==='addSvcList'){ const cfg=SVC[m.svc]; return modalWrap('قائمة جديدة — '+cfg.title, `
-    <div class="form-row"><label>اسم القائمة</label><input id="m-sl-name" placeholder="${m.svc==='facade'?'مثال: YA':'اسم القائمة'}"></div>
-    <div class="form-row"><label>عدد ال${cfg.unit} (يتعمل ترقيم تلقائي: ${cfg.unit} 1، ${cfg.unit} 2 ...)</label><input type="number" min="0" max="200" id="m-sl-count" placeholder="${m.svc==='facade'?'مثال: 32':'اختياري'}"></div>
+    <div class="form-row"><label>اسم القائمة</label><input id="m-sl-name" placeholder="اسم القائمة"></div>
+    <div class="form-row"><label>عدد ال${cfg.unit} (يتعمل ترقيم تلقائي: ${cfg.unit} 1، ${cfg.unit} 2 ...)</label><input type="number" min="0" max="200" id="m-sl-count" placeholder="اختياري"></div>
     <div class="form-row"><label>أو اكتب البنود بأسمائها (كل بند في سطر) — لو كتبتها بتتجاهل العدد</label><textarea id="m-sl-items" rows="5"></textarea></div>
     <button class="primary-btn" style="width:100%;justify-content:center;" id="m-save">حفظ</button>`); }
   if(m.type==='editSvcList'){ const l=(S.svcLists||[]).find(x=>x.id===m.id); if(!l) return ''; return modalWrap('تغيير اسم القائمة', `
@@ -7085,16 +6964,6 @@ function renderModal(){
   if(m.type==='assignPest') return modalWrap('تعيين مشرف', `
     <div class="form-row"><label>المشرف</label><select id="m-assign-sup">${supervisorOptions()}</select></div>
     <button class="primary-btn" style="width:100%;justify-content:center;" id="m-save">تعيين</button>`);
-  if(m.type==='addFacade') return modalWrap('إضافة عمل نظافة واجهات', `
-    <div class="form-row"><label>التاريخ</label><input type="date" id="m-fc-date" value="${S.facadeDate}"></div>
-    <div class="form-row"><label>وصف العمل (اختياري)</label><textarea id="m-fc-desc"></textarea></div>
-    <button class="primary-btn" style="width:100%;justify-content:center;" id="m-save">حفظ</button>`);
-  if(m.type==='completeFacade') return modalWrap('تأكيد الانتهاء', `
-    <div class="form-row"><label>صورة بعد الانتهاء (إلزامية)</label>
-      <label class="ghost-btn file-btn" style="display:block;text-align:center;">${ICON.camera()} إضافة صورة<input type="file" accept="image/*" capture="environment" id="cf-photo"></label>
-      <img id="cf-photo-preview" class="photo-preview" style="display:none;">
-    </div>
-    <button class="primary-btn" style="width:100%;justify-content:center;" id="m-save">${ICON.check(14)} تم الانتهاء</button>`);
   if(m.type==='addWaste') return modalWrap('عمل رفع مخلفات جديد', `
     <div class="form-row"><label>الوصف</label><input id="m-wr-desc" placeholder="مثال: رفع مخلفات عمارة B"></div>
     <div class="form-row"><label>التاريخ</label><input type="date" id="m-wr-date" value="${S.today}"></div>
@@ -7637,15 +7506,6 @@ async function handleModalSave(){
     const sup=document.getElementById('m-assign-sup').value;
     if(await dbUpdate('pest_control_requests', m.id, {assigned_supervisor_id:sup})){ await loadPest(); S.modal=null; render(); toast('تم التعيين',true); }
   }
-  else if(m.type==='addFacade'){
-    const row={ id:uid('fc'), date:document.getElementById('m-fc-date').value, description:document.getElementById('m-fc-desc').value.trim(), status:'scheduled', created_by:S.session.user.id };
-    if(await dbInsert('facade_works',[row])){ await loadFacade(); S.modal=null; render(); toast('تمت الإضافة',true); }
-  }
-  else if(m.type==='completeFacade'){
-    if(!pendingPhoto){ toast('لازم ترفع صورة عشان تقفل العمل',false); return; }
-    const patch={ status:'completed', photo:pendingPhoto, completed_by:S.session.user.id, completed_at:new Date().toISOString() };
-    if(await dbUpdate('facade_works', m.id, patch)){ await loadFacade(); pendingPhoto=null; S.modal=null; render(); toast('تم تسجيل الانتهاء',true); }
-  }
   else if(m.type==='addWaste'){
     const description=document.getElementById('m-wr-desc').value.trim();
     if(!description){ toast('اكتب وصف العمل',false); return; }
@@ -7922,7 +7782,6 @@ async function loadRoleData(){
     jobs.sideSvc = sideSvcFetch();
     jobs.orders = dbSelect('paid_service_orders');
     jobs.pest = dbSelect('pest_control_requests');
-    jobs.facade = dbSelect('facade_works');
     jobs.waste = dbSelect('waste_removal_jobs');
     jobs.deliveries = dbSelect('delivery_units');
     jobs.unitNotes = dbSelect('unit_notes');
@@ -7934,8 +7793,7 @@ async function loadRoleData(){
     jobs.unitNotes = dbSelect('unit_notes');
     jobs.units = loadUnitsCached();
   }
-  if(isOpmSvR){ jobs.orders = dbSelect('paid_service_orders'); jobs.pest = dbSelect('pest_control_requests'); jobs.facade = dbSelect('facade_works'); jobs.deliveries = dbSelect('delivery_units'); jobs.unitNotes = dbSelect('unit_notes'); jobs.units = loadUnitsCached(); jobs.presence = dbSelect('daily_presence', { date: S.today }); }
-  if(role==='facade_sv'){ jobs.facade = dbSelect('facade_works'); jobs.orders = dbSelect('paid_service_orders'); }
+  if(isOpmSvR){ jobs.orders = dbSelect('paid_service_orders'); jobs.pest = dbSelect('pest_control_requests'); jobs.deliveries = dbSelect('delivery_units'); jobs.unitNotes = dbSelect('unit_notes'); jobs.units = loadUnitsCached(); jobs.presence = dbSelect('daily_presence', { date: S.today }); }
   if(role==='pest_sv') jobs.pest = dbSelect('pest_control_requests');
   if(role==='waste_sv') jobs.waste = dbSelect('waste_removal_jobs');
   if(isMgmt || role==='fm_dispatcher') jobs.complaints = dbSelect('complaints');
@@ -7956,7 +7814,6 @@ async function loadRoleData(){
   if(data.orders) S.orders = data.orders;
   if(data.pest) S.pest = data.pest;
   if(data.units) S.units = data.units;
-  if(data.facade) S.facade = data.facade;
   if(data.waste) S.waste = data.waste;
   if(data.deliveries) S.deliveries = data.deliveries;
   if(data.sideSvc) S.sideSvc = data.sideSvc;
@@ -7973,7 +7830,7 @@ async function loadRoleData(){
   if(['admin','opm','hk_manager','hk_admin','opm_sv'].includes(role)) await loadOpmReviews();
   if(role==='admin'||role==='opm') await loadLabor();
   if(urgentRoles().includes(role)) await loadUrgent();
-  if(['admin','opm','fm_dispatcher','supervisor','hk_manager','hk_admin','hk_senior_supervisor','facade_sv','pest_sv','waste_sv'].includes(role)) await loadEmergencies();
+  if(['admin','opm','fm_dispatcher','supervisor','hk_manager','hk_admin','hk_senior_supervisor','pest_sv','waste_sv'].includes(role)) await loadEmergencies();
   if(isMgmt || isSvcSV(role) || isOpmSvR) await loadSvcData();
   checkPendingExtras(false);
 }
@@ -8016,7 +7873,6 @@ const NOTIFY_TABLES = {
   delivery_units: { module:'وحدات التسليم', tab:'deliveries', field:'assigned_supervisor_id' },
   paid_service_orders: { module:'الخدمة المدفوعة', tab:'orders', field:'assigned_supervisor_id' },
   pest_control_requests: { module:'مكافحة الحشرات', tab:'pest', field:'assigned_supervisor_id' },
-  facade_works: { module:'نظافة الواجهات', tab:'facade', field:null },
   waste_removal_jobs: { module:'رفع المخلفات', tab:'waste', field:'assigned_supervisor_id' },
   complaints: { module:'شكوى جديدة', tab:'complaints', field:null },
 };
@@ -8099,7 +7955,7 @@ function startSvcPoll(){
   if(svcPollStarted) return; svcPollStarted=true;
   setInterval(async ()=>{
     if(!S.session||!S.profile||document.visibilityState!=='visible'||S.modal) return;
-    if(!['facade','pest','waste'].includes(S.tab)) return;
+    if(!['pest','waste'].includes(S.tab)) return;
     const r=S.profile.role; if(!(r==='admin'||r==='opm'||isSvcSV(r))) return;
     if(hasUnsavedInput()) return;
     await loadSvcData(); if(!S.modal && !hasUnsavedInput()) render();

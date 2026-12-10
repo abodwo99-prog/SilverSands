@@ -2,7 +2,7 @@
 // Builds the operations report on demand (admin / opm only) and saves it in daily_reports.
 // No schedule and no email provider are needed: the app shares the report file from the phone.
 // v2 (2026-11): pest scheduled work, side services, client-violation counts, supplier changes (only if any),
-//               zones info, identity-verification numbers (only if a call happened), facade + waste as completed tasks + latest status,
+//               zones info, identity-verification numbers (only if a call happened), waste as completed tasks + latest status,
 //               morning attendees are not shown absent in the evening.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -21,7 +21,7 @@ const STATUS: Record<string, string> = {
   postponed: "تم التأجيل", incomplete: "لم يُنفذ", pending_review: "قيد المراجعة", cancelled: "تم الإلغاء",
 };
 const ORDER_TYPE: Record<string, string> = {
-  soft_cleaning: "Soft Cleaning", deep_cleaning: "Deep Cleaning", facade_cleaning: "Early Façade Cleaning",
+  soft_cleaning: "Soft Cleaning", deep_cleaning: "Deep Cleaning",
 };
 const PEST_TYPE: Record<string, string> = {
   full_service: "خدمة كاملة", inspection: "معاينة", flying_spray: "رش طائر",
@@ -90,7 +90,7 @@ const SUP_FIELD: Record<string, string> = {
 const SUP_HIDE = new Set(["id", "supplier_id", "created_by", "created_at", "items", "photo", "contract_photo", "has_photo", "has_contract"]);
 const SUP_VAL: Record<string, Record<string, string>> = {
   status: { pending: "معلّقة", submitted: "اتقدّمت", paid: "اتدفعت" },
-  category: { housekeeping: "نظافة", pest_control: "مكافحة حشرات", waste_mgt: "مخلفات", facade_cleaning: "واجهات", scent_diffusers: "معطرات", yd_operator: "YD" },
+  category: { housekeeping: "نظافة", pest_control: "مكافحة حشرات", waste_mgt: "مخلفات", scent_diffusers: "معطرات", yd_operator: "YD" },
 };
 
 async function buildReport(sb: ReturnType<typeof createClient>, date: string, slotLabel: string, hm: string) {
@@ -263,17 +263,7 @@ async function buildReport(sb: ReturnType<typeof createClient>, date: string, sl
       totalAll += its.length; doneAll += done;
       const pct = its.length ? Math.round((done * 100) / its.length) : 0;
       const today = its.filter((i) => i.done && i.done_at && cairoDateOf(i.done_at) === date).length;
-      let cycle = "قيد التنفيذ";
-      if (service === "facade") {
-        // E1 / E2 = مرحلة (180 يوم)، الأبراج = برج (60 يوم) — نفس منطق التطبيق (cycle_days)
-        const isBld = /عمارات|(^|[^a-z0-9])e\s*-?\s*[12](?![0-9])/i.test(String(l.name || ""));
-        const noun = isBld ? "المرحلة" : "البرج";
-        const days = Number(l.cycle_days) || 60;
-        if (l.completed_at) {
-          const left = Math.max(0, Math.ceil((new Date(l.completed_at).getTime() + days * 86400000 - Date.now()) / 86400000));
-          cycle = `تم الانتهاء من ${noun} — هيتصفّر بعد ${left} يوم`;
-        } else if (its.length && done === its.length) cycle = "مكتمل (لم يُسجَّل الانتهاء)";
-      }
+      const cycle = "قيد التنفيذ";
       return [esc(l.name), `${done}/${its.length}`, `${pct}%`, String(today), esc(cycle)];
     });
     const overall = totalAll ? Math.round((doneAll * 100) / totalAll) : 0;
@@ -283,19 +273,14 @@ async function buildReport(sb: ReturnType<typeof createClient>, date: string, sl
         esc(cleanName(i.done_by_name) || "-"), i.done_shift === "evening" ? "مسائي" : (i.done_shift === "morning" ? "صباحي" : "-")]);
     const presRows = svcPresence.filter((p) => p.service === service)
       .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-    const isFac = service === "facade";
     const who = presRows.map((p) => [esc(cleanName(p.person_name) || "-"), p.shift === "evening" ? "مسائي" : "صباحي"]
-      .concat(isFac ? [p.workers != null ? String(p.workers) : "-"] : []).concat([esc(cairoTimeOf(p.created_at))]));
-    // total workers = latest check-in of every person per shift (a person who re-registers is not counted twice)
-    const lastBy = new Map<string, any>(); presRows.forEach((p) => lastBy.set(p.user_id + "|" + p.shift, p));
-    const workersTotal = [...lastBy.values()].reduce((sum, p) => sum + (Number(p.workers) || 0), 0);
+      .concat([esc(cairoTimeOf(p.created_at))]));
     return h2(title) +
       `<div style="font-size:12px;margin:2px 0 4px;">نسبة الإنجاز الإجمالية: <b>${overall}%</b> (${doneAll}/${totalAll})</div>` +
       table(["القائمة", "المنجز", "النسبة", "منجز النهاردة", "الحالة"], listRows) +
       h3("البنود المنجزة النهاردة") + table(["القائمة", "البند", "الوقت", "المنفذ", "الشفت"], doneToday) +
       h3("الحاضرون من مشرفي الخدمة النهاردة") +
-      (isFac ? `<div style="font-size:12px;margin:2px 0 4px;">إجمالي العمالة المسجّلة النهاردة: <b>${workersTotal}</b></div>` : "") +
-      table(isFac ? ["الاسم", "الشفت", "العمالة", "وقت التسجيل"] : ["الاسم", "الشفت", "وقت التسجيل"], who);
+      table(["الاسم", "الشفت", "وقت التسجيل"], who);
   };
 
   // pest: everything done today from the daily scheduled work (pest_schedule_rows + pest_schedule_done)
@@ -366,7 +351,6 @@ async function buildReport(sb: ReturnType<typeof createClient>, date: string, sl
     ${svcSection("pest", "أعمال مكافحة الحشرات (القوائم)")}
     ${h2("طلبات مكافحة الحشرات (الوحدات)")}${summary(pest)}
     ${table(["الوحدة", "النوع", "الميعاد", "السعر", "الدفع", "الحالة", "المشرف"], pestReqRows)}
-    ${svcSection("facade", "أعمال نظافة الواجهات (المهام المنجزة وآخر تحديث)")}
     ${svcSection("waste", "أعمال رفع المخلفات (المهام المنجزة وآخر تحديث)")}
     ${violSection}
     ${supSection}
