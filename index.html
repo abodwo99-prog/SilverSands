@@ -3647,23 +3647,23 @@ async function loadOrders(){ S.orders = (await dbSelect('paid_service_orders')) 
 async function loadUnits(){ S.units = (await dbSelect('units_master')) ?? S.units; }
 const ORDER_TYPE_LABEL = { soft_cleaning:'Soft Cleaning', deep_cleaning:'Deep Cleaning' };
 const PAYMENT_STATUS_LABEL = { paid:'مدفوع', unpaid:'غير مدفوع' };
+// أسعار الخدمة المدفوعة (من شيت SS_DB): Deep = أعلى الشريحة × 15 ، General (soft) = × 10 ، مكافحة: خدمة كاملة × 15 ورش/قوارض × 8
+// الترتيب مهم: أول شريحة تطابق هي اللي بتتطبّق (201-230 ليها أولوية، وأقل من 145 بتاخد سعر أول شريحة، وفوق 390 بتاخد سعر 880)
 const PRICE_BANDS = [
-  { from:54,  to:100, deep_cleaning:880,  soft_cleaning:660 },
-  { from:101, to:150, deep_cleaning:1200, soft_cleaning:900 },
-  { from:151, to:180, deep_cleaning:1440, soft_cleaning:1080 },
-  { from:181, to:200, deep_cleaning:1600, soft_cleaning:1200 },
-  { from:201, to:230, deep_cleaning:1840, soft_cleaning:1380 },
-  { from:231, to:250, deep_cleaning:2000, soft_cleaning:1500 },
-  { from:251, to:269, deep_cleaning:2152, soft_cleaning:1614 },
+  { from:201, to:230, deep_cleaning:3450,  soft_cleaning:2300 },
+  { from:0,   to:210, deep_cleaning:3150,  soft_cleaning:2100 },
+  { from:211, to:250, deep_cleaning:3750,  soft_cleaning:2500 },
+  { from:251, to:300, deep_cleaning:4500,  soft_cleaning:3000 },
+  { from:301, to:390, deep_cleaning:5850,  soft_cleaning:3900 },
+  { from:391, to:Infinity, deep_cleaning:13200, soft_cleaning:8800 },
 ];
 const PEST_PRICE_BANDS = [
-  { from:54,  to:100, full_service:1000, flying_spray:500,  crawling_spray:500,  rodent_control:500,  specialized_spray:null },
-  { from:101, to:150, full_service:1500, flying_spray:750,  crawling_spray:750,  rodent_control:750,  specialized_spray:null },
-  { from:151, to:180, full_service:1800, flying_spray:900,  crawling_spray:900,  rodent_control:900,  specialized_spray:null },
-  { from:181, to:200, full_service:2000, flying_spray:1000, crawling_spray:1000, rodent_control:1000, specialized_spray:null },
-  { from:201, to:230, full_service:2300, flying_spray:1150, crawling_spray:1150, rodent_control:1150, specialized_spray:null },
-  { from:231, to:250, full_service:2500, flying_spray:1250, crawling_spray:1250, rodent_control:1250, specialized_spray:null },
-  { from:251, to:269, full_service:2690, flying_spray:1345, crawling_spray:1345, rodent_control:1345, specialized_spray:null },
+  { from:201, to:230, full_service:3450,  flying_spray:1840, crawling_spray:1840, rodent_control:1840, specialized_spray:null },
+  { from:0,   to:210, full_service:3150,  flying_spray:1680, crawling_spray:1680, rodent_control:1680, specialized_spray:null },
+  { from:211, to:250, full_service:3750,  flying_spray:2000, crawling_spray:2000, rodent_control:2000, specialized_spray:null },
+  { from:251, to:300, full_service:4500,  flying_spray:2400, crawling_spray:2400, rodent_control:2400, specialized_spray:null },
+  { from:301, to:390, full_service:5850,  flying_spray:3120, crawling_spray:3120, rodent_control:3120, specialized_spray:null },
+  { from:391, to:Infinity, full_service:13200, flying_spray:7040, crawling_spray:7040, rodent_control:7040, specialized_spray:null },
 ];
 const PER_METER_RATE_FALLBACK = { soft_cleaning:6, deep_cleaning:8 }; // EGP/m² — used only when a unit's BUA falls outside all fixed price bands (e.g. very small studios or large villas)
 function getUnitInfo(unit_code){ const q=(unit_code||'').trim().toLowerCase(); if(!q) return null; return S.units.find(x=>(x.unit_code||'').trim().toLowerCase()===q) || null; }
