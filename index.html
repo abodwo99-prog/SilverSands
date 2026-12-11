@@ -1026,7 +1026,7 @@ function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;',
 
 /* ============================= DB HELPERS ============================= */
 const DB_COLS={
-  paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo,csat_score,csat_q1,csat_q2,csat_q3,csat_q4,csat_q5,csat_q6,csat_avg,csat_comment,csat_by,csat_at',
+  paid_service_orders:'id,order_type,scheduled_date,scheduled_time,client_info,status,assigned_supervisor_id,opm_notes,created_by,assigned_by,created_at,updated_at,unit_code,postpone_reason,price,payment_status,approval_status,extra_reason,approved_by,approved_at,cancel_reason,has_pay_photo,csat_score,csat_q1,csat_q2,csat_q3,csat_q4,csat_q5,csat_q6,csat_avg,csat_comment,csat_by,csat_at,order_no',
   pest_control_requests:'id,unit_code,service_type,scheduled_date,scheduled_time,status,assigned_supervisor_id,notes,created_by,created_at,updated_at,price,payment_status,has_pay_photo',
   supplier_invoices:'id,supplier_id,amount,discount,invoice_date,status,created_by,created_at,paid_at,phase,has_photo,invoice_no',
   suppliers:'id,name,category,service_description,budget,created_by,created_at,has_contract',
@@ -2446,6 +2446,10 @@ function bindTabEvents(){
 
 /* ============================= FM dispatcher: unit search ============================= */
 Object.assign(S,{ unitQ:'', fmQ:'' });
+function fmtSerial(prefix,n){ return (n==null||n==='')?'—':prefix+'-'+String(n).padStart(4,'0'); }
+const fmtOrdNo=o=>fmtSerial('ORD',o&&o.order_no), fmtDlvNo=d=>fmtSerial('DLV',d&&d.delivery_no);
+// بحث بالرقم التسلسلي: ORD-12 / DLV-5 / 12# (بدون ما يتلخبط مع كود الوحدة)
+function serialMatch(q,prefix,n){ const m=String(q||'').trim().toUpperCase().match(new RegExp('^'+prefix+'-?0*(\\d+)$')); return !!m && n!=null && +m[1]===+n; }
 function fmUnitMatch(code){ return !!S.unitQ && String(code||'').trim().toLowerCase()===S.unitQ.toLowerCase(); }
 function fmUnitBar(){
   const _r=S.profile&&S.profile.role; const _staff=(_r==='admin'||_r==='opm');
@@ -2813,17 +2817,18 @@ function renderDeliveries(){
   const canWrite = role==='admin'||role==='opm';
   const canChangeStatus = ['admin','opm','supervisor'].includes(role);
   const todayOnly = role==='fm_dispatcher';
-  const list = S.unitQ ? S.deliveries.filter(d=>fmUnitMatch(d.unit_code)).sort((a,b)=>String(b.date).localeCompare(String(a.date)) || cmpArrival(a,b)) : S.deliveries.filter(d=>d.date===(todayOnly? S.today : S.deliveryDate)).sort(cmpArrival);
+  const list = S.unitQ ? S.deliveries.filter(d=>fmUnitMatch(d.unit_code)||serialMatch(S.unitQ,'DLV',d.delivery_no)).sort((a,b)=>String(b.date).localeCompare(String(a.date)) || cmpArrival(a,b)) : S.deliveries.filter(d=>d.date===(todayOnly? S.today : S.deliveryDate)).sort(cmpArrival);
   return `
   <div class="toolbar">
     ${todayOnly? '<span style="font-size:13px;font-weight:800;">وحدات تسليم اليوم — للعلم فقط</span>' : `<div class="fgroup"><label>التاريخ</label><input type="date" id="dv-date" value="${S.deliveryDate}"></div>`}
     ${canWrite?`<button class="primary-btn" id="dv-add">${ICON.plus()} إضافة وحدة</button><button class="ghost-btn" id="dv-bulk">${ICON.plus(13)} إضافة وحدات دفعة واحدة</button><button class="ghost-btn" id="dv-mf">📊 Monthly Finance Breakdown</button><button class="ghost-btn" id="dv-dup">🔍 مراجعة المتكرر</button><button class="ghost-btn" id="dv-xl">📥 قائمة الوحدات (Excel)</button><button class="ghost-btn" id="dv-qt">🧾 Quotation PDF</button>`:''}
     ${(!canWrite && !canChangeStatus)?'<span style="font-size:12px;color:var(--text-dim);">عرض فقط — بدون إضافة أو تعديل أو حذف</span>':''}
   </div>
-  <div class="tbl-wrap"><table><thead><tr><th>كود الوحدة</th><th>ميعاد وصول العميل</th><th>تعليمات خاصة</th><th>الحالة</th><th>ملاحظات</th><th>بلاغات المشرف</th><th></th></tr></thead><tbody>
+  <div class="tbl-wrap"><table><thead><tr><th>رقم التسليم</th><th>كود الوحدة</th><th>ميعاد وصول العميل</th><th>تعليمات خاصة</th><th>الحالة</th><th>ملاحظات</th><th>بلاغات المشرف</th><th></th></tr></thead><tbody>
   ${list.length? list.map(d=>{
     const noteCount = (S.unitNotes||[]).filter(n=>n.delivery_unit_id===d.id).length;
     return `<tr>
+      <td style="white-space:nowrap;font-weight:700;color:var(--text-dim);">${fmtDlvNo(d)}</td>
       <td>${esc(d.unit_code)}${S.unitQ?` <div style="font-size:11px;color:var(--text-dim);">${esc(d.date)}</div>`:''}</td>
       <td>${fmt12(d.client_arrival_time,'-')}</td>
       <td style="white-space:normal;min-width:130px;max-width:230px;word-break:break-word;line-height:1.6;">${esc(d.special_instructions||'-')}</td>
@@ -2838,7 +2843,7 @@ function renderDeliveries(){
       <td>${noteCount?`<button class="ghost-btn" data-view-notes="${d.id}">${noteCount} بلاغ ${ICON.camera(12)}</button>`:'<span style="color:var(--text-dim);">-</span>'}</td>
       <td style="white-space:normal;min-width:96px;">${audHistBtn('delivery_units',d.id,d.unit_code)} ${canWrite?`<button class="ghost-btn" data-dv-edit="${d.id}">تعديل</button> <button class="ghost-btn danger" data-dv-del="${d.id}">${ICON.trash()}</button>`:''}</td>
     </tr>`;
-  }).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim);">لا توجد وحدات ${todayOnly?'النهاردة':'في هذا اليوم'}</td></tr>`}
+  }).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">لا توجد وحدات ${todayOnly?'النهاردة':'في هذا اليوم'}</td></tr>`}
   </tbody></table></div>`;
 }
 async function handleStatusSelectChange(table, id, value, reload){
@@ -3118,29 +3123,29 @@ function renderOrdXl(){
 }
 async function ordersXlExport(month){
   const [y,mo]=month.split('-').map(Number), last=month+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0');
-  const rows=await fmAllRows(()=>sb.from('paid_service_orders').select('unit_code,order_type,client_info,price,scheduled_date,status,approval_status').eq('status','completed').gte('scheduled_date',month+'-01').lte('scheduled_date',last).order('scheduled_date'));
+  const rows=await fmAllRows(()=>sb.from('paid_service_orders').select('*').eq('status','completed').gte('scheduled_date',month+'-01').lte('scheduled_date',last).order('scheduled_date'));
   const list=rows.filter(orderApproved).sort((a,b)=>String(a.scheduled_date).localeCompare(String(b.scheduled_date)) || String(a.unit_code||'').localeCompare(String(b.unit_code||''),'en',{numeric:true}));
   if(!list.length) return { n:0 };
   const total=list.reduce((t,o)=>t+(+o.price||0),0);
-  const heads=['رقم الوحدة','نوع الخدمة','رقم Salesforce','السعر (ج.م)','التاريخ'];
-  const data=list.map(o=>[ o.unit_code||'', ORDER_TYPE_LABEL[o.order_type]||o.order_type||'', o.client_info||'', (o.price==null||o.price==='')?null:+o.price, o.scheduled_date||'' ]);
+  const heads=['رقم الأوردر','رقم الوحدة','نوع الخدمة','رقم Salesforce','السعر (ج.م)','التاريخ'];
+  const data=list.map(o=>[ fmtOrdNo(o), o.unit_code||'', ORDER_TYPE_LABEL[o.order_type]||o.order_type||'', o.client_info||'', (o.price==null||o.price==='')?null:+o.price, o.scheduled_date||'' ]);
   const fname='الخدمات_المدفوعة_المنتهية_'+month+'.xlsx';
   const EX=await loadExcelJS();
   let blob;
   if(EX){
     const wb=new EX.Workbook(); wb.creator='Silversands'; const ws=wb.addWorksheet('الخدمات المدفوعة',{ views:[{ rightToLeft:true, state:'frozen', ySplit:4 }] });
-    ws.columns=[{ width:20 },{ width:22 },{ width:22 },{ width:16 },{ width:16 }];
+    ws.columns=[{ width:14 },{ width:20 },{ width:22 },{ width:22 },{ width:16 },{ width:16 }];
     const INK='FF0E3A6E', LINE='FFDFE5EE', SAND='FFF5F8FC', MINT='FFE5EFFB';
     const border={ top:{style:'thin',color:{argb:LINE}}, bottom:{style:'thin',color:{argb:LINE}}, left:{style:'thin',color:{argb:LINE}}, right:{style:'thin',color:{argb:LINE}} };
-    ws.mergeCells('A1:E1'); const t=ws.getCell('A1'); t.value='الخدمات المدفوعة المنتهية — Silversands'; t.font={ name:'Arial', bold:true, size:15, color:{argb:'FFFFFFFF'} }; t.fill={ type:'pattern', pattern:'solid', fgColor:{argb:INK} }; t.alignment={ horizontal:'center', vertical:'middle' }; ws.getRow(1).height=30;
-    ws.mergeCells('A2:E2'); const sb2=ws.getCell('A2'); sb2.value='الشهر: '+month+'   |   عدد الخدمات: '+list.length+'   |   الإجمالي: '+total.toLocaleString('en-US')+' ج.م'; sb2.font={ name:'Arial', bold:true, size:11, color:{argb:INK} }; sb2.fill={ type:'pattern', pattern:'solid', fgColor:{argb:MINT} }; sb2.alignment={ horizontal:'center', vertical:'middle' }; ws.getRow(2).height=22;
+    ws.mergeCells('A1:F1'); const t=ws.getCell('A1'); t.value='الخدمات المدفوعة المنتهية — Silversands'; t.font={ name:'Arial', bold:true, size:15, color:{argb:'FFFFFFFF'} }; t.fill={ type:'pattern', pattern:'solid', fgColor:{argb:INK} }; t.alignment={ horizontal:'center', vertical:'middle' }; ws.getRow(1).height=30;
+    ws.mergeCells('A2:F2'); const sb2=ws.getCell('A2'); sb2.value='الشهر: '+month+'   |   عدد الخدمات: '+list.length+'   |   الإجمالي: '+total.toLocaleString('en-US')+' ج.م'; sb2.font={ name:'Arial', bold:true, size:11, color:{argb:INK} }; sb2.fill={ type:'pattern', pattern:'solid', fgColor:{argb:MINT} }; sb2.alignment={ horizontal:'center', vertical:'middle' }; ws.getRow(2).height=22;
     const h=ws.getRow(4); heads.forEach((x,i)=>{ const c=h.getCell(i+1); c.value=x; c.font={ name:'Arial', bold:true, size:12, color:{argb:'FFFFFFFF'} }; c.fill={ type:'pattern', pattern:'solid', fgColor:{argb:INK} }; c.alignment={ horizontal:'center', vertical:'middle' }; c.border=border; }); h.height=24;
     data.forEach((r,ri)=>{ const row=ws.getRow(5+ri); r.forEach((v,i)=>{ const c=row.getCell(i+1); c.value=v; c.font={ name:'Arial', size:11, bold:i===0 }; c.alignment={ horizontal:'center', vertical:'middle' }; c.border=border; if(ri%2===1) c.fill={ type:'pattern', pattern:'solid', fgColor:{argb:SAND} }; if(i===3) c.numFmt='#,##0'; }); row.height=20; });
-    const tr=ws.getRow(5+data.length); ['الإجمالي','','',total,''].forEach((v,i)=>{ const c=tr.getCell(i+1); c.value=v; c.font={ name:'Arial', bold:true, size:12, color:{argb:INK} }; c.fill={ type:'pattern', pattern:'solid', fgColor:{argb:MINT} }; c.alignment={ horizontal:'center', vertical:'middle' }; c.border=border; if(i===3) c.numFmt='#,##0'; }); tr.height=24;
+    const tr=ws.getRow(5+data.length); ['الإجمالي','','','',total,''].forEach((v,i)=>{ const c=tr.getCell(i+1); c.value=v; c.font={ name:'Arial', bold:true, size:12, color:{argb:INK} }; c.fill={ type:'pattern', pattern:'solid', fgColor:{argb:MINT} }; c.alignment={ horizontal:'center', vertical:'middle' }; c.border=border; if(i===3) c.numFmt='#,##0'; }); tr.height=24;
     ws.pageSetup={ orientation:'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0 };
     blob=new Blob([await wb.xlsx.writeBuffer()],{ type:'application/octet-stream' });
   } else {
-    const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet([heads].concat(data)); ws['!cols']=[{wch:20},{wch:22},{wch:22},{wch:14},{wch:14}];
+    const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet([heads].concat(data)); ws['!cols']=[{wch:14},{wch:20},{wch:22},{wch:22},{wch:14},{wch:14}];
     XLSX.utils.book_append_sheet(wb, ws, 'الخدمات المدفوعة'); blob=new Blob([XLSX.write(wb,{ bookType:'xlsx', type:'array' })],{ type:'application/octet-stream' });
   }
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -3535,13 +3540,13 @@ function renderOrders(){
   let list = S.ordersDate ? S.orders.filter(o=>o.scheduled_date===S.ordersDate) : S.orders;
   if(todayOnly) list = list.filter(o=>o.scheduled_date===S.today);
   if(!canCreate) list = list.filter(orderApproved);
-  if(S.unitQ) list = S.orders.filter(o=>fmUnitMatch(o.unit_code) && (canCreate||orderApproved(o)));
+  if(S.unitQ) list = S.orders.filter(o=>(fmUnitMatch(o.unit_code)||serialMatch(S.unitQ,'ORD',o.order_no)) && (canCreate||orderApproved(o)));
   list = list.slice().sort((a,b)=>String(b.scheduled_date).localeCompare(String(a.scheduled_date)) || String(b.created_at||'').localeCompare(String(a.created_at||'')));
   const pending = isApprover ? S.orders.filter(o=>o.approval_status==='pending') : [];
   const pendingHtml = pending.length ? `<div class="card" style="margin-bottom:14px;border-color:var(--amber);background:var(--amber-light);">
     <h3 style="margin:0 0 8px;font-size:14px;color:var(--amber);">طلبات وحدات إضافية بانتظار موافقتك (${pending.length})</h3>
     ${pending.map(o=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed var(--line);">
-      <div style="font-size:13px;"><b>${esc(o.unit_code||'-')}</b> — ${ORDER_TYPE_LABEL[o.order_type]||o.order_type} — ${o.scheduled_date}${o.scheduled_time?' '+esc(o.scheduled_time):''}${o.extra_reason?`<div style="font-size:12px;color:var(--text-dim);">السبب: ${esc(o.extra_reason)}</div>`:''}</div>
+      <div style="font-size:13px;"><b>${esc(o.unit_code||'-')}</b> <span style="color:var(--text-dim);font-size:11px;">${fmtOrdNo(o)}</span> — ${ORDER_TYPE_LABEL[o.order_type]||o.order_type} — ${o.scheduled_date}${o.scheduled_time?' '+esc(o.scheduled_time):''}${o.extra_reason?`<div style="font-size:12px;color:var(--text-dim);">السبب: ${esc(o.extra_reason)}</div>`:''}</div>
       <div style="display:flex;gap:6px;"><button class="primary-btn" data-ord-approve="${o.id}">${ICON.check(13)} موافقة</button><button class="ghost-btn danger" data-ord-reject="${o.id}">رفض</button></div>
     </div>`).join('')}
   </div>` : '';
@@ -3576,7 +3581,7 @@ function renderOrders(){
     ${canCreate?`<button class="ghost-btn" id="ord-extra">${ICON.plus(13)} طلب وحدة إضافية</button>`:''}
 ${canManage?`<button class="ghost-btn" id="ord-xl">📥 Excel — المنتهية فقط</button>`:''}
   </div>
-  <div class="tbl-wrap"><table><thead><tr><th>رقم الوحدة</th><th>النوع</th>${hideMoney?'':'<th>السعر</th><th>الدفع</th>'}<th>التاريخ والميعاد</th><th>الحالة</th><th></th></tr></thead><tbody>
+  <div class="tbl-wrap"><table><thead><tr><th>رقم الأوردر</th><th>رقم الوحدة</th><th>النوع</th>${hideMoney?'':'<th>السعر</th><th>الدفع</th>'}<th>التاريخ والميعاد</th><th>الحالة</th><th></th></tr></thead><tbody>
   ${list.length? list.slice(0,S.ordLimit||30).map(o=>{
     const canChangeStatus = (isApprover||role==='supervisor') && orderApproved(o);
     const canCancelOrder = ['admin','opm','supervisor','fm_dispatcher'].includes(role) && orderApproved(o);
@@ -3591,6 +3596,7 @@ ${canManage?`<button class="ghost-btn" id="ord-xl">📥 Excel — المنتهي
         ${canCancelOrder?`<option value="cancelled" ${o.status==='cancelled'?'selected':''}>تم الإلغاء</option>`:''}
       </select>${o.status==='postponed'&&o.postpone_reason?`<div style="font-size:10.5px;color:var(--text-dim);margin-top:3px;">${esc(o.postpone_reason)}</div>`:''}${o.status==='cancelled'&&o.cancel_reason?`<div style="font-size:10.5px;color:var(--coral);margin-top:3px;">سبب الإلغاء: ${esc(o.cancel_reason)}</div>`:''}` : (canCancelOrder?`${statusBadge(o.status)}${o.status!=='cancelled'?`<button class="ghost-btn danger" style="padding:3px 8px;font-size:11px;margin-top:4px;" data-ord-cancel="${o.id}">إلغاء الأوردر</button>`:''}${o.status==='cancelled'&&o.cancel_reason?`<div style="font-size:10.5px;color:var(--coral);margin-top:3px;">سبب الإلغاء: ${esc(o.cancel_reason)}</div>`:''}`:statusBadge(o.status)));
     return `<tr style="${o.approval_status==='rejected'?'opacity:.6;':''}">
+      <td style="white-space:nowrap;font-weight:700;color:var(--text-dim);">${fmtOrdNo(o)}</td>
       <td>${esc(o.unit_code||'-')}${extraTag}</td>
       <td>${ORDER_TYPE_LABEL[o.order_type]||o.order_type}</td>
       ${hideMoney?'':`      <td>${o.price!=null? (+o.price).toLocaleString('en-US')+' ج.م' : '-'}</td>
@@ -3602,13 +3608,13 @@ ${canManage?`<button class="ghost-btn" id="ord-xl">📥 Excel — المنتهي
       <td>${statusCell}${csatBtnHtml(o)}</td>
       <td><button class="ghost-btn" data-ord-open="${o.id}">تفاصيل ›</button></td>
     </tr>`;
-  }).join(''): `<tr><td colspan="${hideMoney?5:7}" style="text-align:center;padding:24px;color:var(--text-dim);">لا توجد أوردرات</td></tr>`}
+  }).join(''): `<tr><td colspan="${hideMoney?6:8}" style="text-align:center;padding:24px;color:var(--text-dim);">لا توجد أوردرات</td></tr>`}
   </tbody></table></div>
   ${list.length>(S.ordLimit||30)?`<div style="text-align:center;margin-bottom:16px;"><button class="ghost-btn" id="ord-more">عرض المزيد (${list.length-(S.ordLimit||30)} متبقي)</button></div>`:''}
   ${(()=>{ const d=S.drawer; if(!d||d.kind!=='order') return ''; const o=S.orders.find(x=>x.id===d.id); if(!o) return '';
     const kv=(k,v)=>`<div class="sp-kv"><span>${k}</span><span style="text-align:left;">${v}</span></div>`;
     return drawerHtml('أوردر '+esc(o.unit_code||''),
-      kv('رقم الوحدة',esc(o.unit_code||'-'))+kv('النوع',ORDER_TYPE_LABEL[o.order_type]||o.order_type)+kv('رقم Sales Force',esc(o.client_info||'-'))+renderClientBlock(o)
+      kv('رقم الأوردر',fmtOrdNo(o))+kv('رقم الوحدة',esc(o.unit_code||'-'))+kv('النوع',ORDER_TYPE_LABEL[o.order_type]||o.order_type)+kv('رقم Sales Force',esc(o.client_info||'-'))+renderClientBlock(o)
       +(hideMoney?'':kv('السعر',o.price!=null?(+o.price).toLocaleString('en-US')+' ج.م':'-')+kv('الدفع',PAYMENT_STATUS_LABEL[o.payment_status]||'غير مدفوع')+(o.has_pay_photo?`<div style="margin:8px 0;"><button class="ghost-btn" data-view-photo="ord|${o.id}">🧾 إثبات الدفع</button></div>`:''))
       +kv('التاريخ',o.scheduled_date)+kv('الميعاد',fmt12(o.scheduled_time,'-'))+kv('الحالة',statusBadge(o.status))
       +(o.extra_reason?kv('سبب الإضافة',esc(o.extra_reason)):'')+(o.postpone_reason?kv('سبب التأجيل',esc(o.postpone_reason)):'')+(o.cancel_reason?kv('سبب الإلغاء',esc(o.cancel_reason)):'')
