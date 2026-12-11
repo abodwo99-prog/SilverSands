@@ -1275,7 +1275,7 @@ function tasksForSeniorUser(userId, shift){
 }
 /* --- task open/close window + countdown (Cairo time) --- */
 function hhmmToMin(t){ const m=/^(\d{1,2}):(\d{2})/.exec(t||''); return m? (+m[1])*60+(+m[2]) : null; }
-function taskWindowState(l){
+function taskWindowBase(l){
   const o=hhmmToMin(l.open_time), c=hhmmToMin(l.close_time);
   if(o==null && c==null) return { state:'open', secs:null };
   const now=cairoMinutes()*60 + new Date().getSeconds();
@@ -1283,11 +1283,17 @@ function taskWindowState(l){
   if(O<=C){ if(now<O) return {state:'before',secs:O-now}; if(now>=C) return {state:'closed',secs:0}; return {state:'open',secs:C-now}; }
   if(now>=O) return {state:'open',secs:(86400-now)+C}; if(now<C) return {state:'open',secs:C-now}; return {state:'before',secs:O-now};
 }
+// التمديد بعد رفض مشرف OPM: المهمة (بتاعة النهارده) بتتحسب مفتوحة لحد extend_until ومعاها عدّاد تنازلي
+function taskWindowState(l,run){
+  const w=taskWindowBase(l);
+  if(run && run.extend_until && run.date===S.today && w.state==='closed'){ const left=Math.floor((new Date(run.extend_until).getTime()-Date.now())/1000); if(left>0) return { state:'open', secs:left, ext:true }; }
+  return w;
+}
 function fmtCountdown(sec){ sec=Math.max(0,Math.floor(sec)); const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), x=sec%60; const p=n=>String(n).padStart(2,'0'); return p(h)+':'+p(m)+':'+p(x); }
-function timerText(w){ if(w.state==='open') return w.secs==null ? 'مفتوحة' : '⏱ متبقي '+fmtCountdown(w.secs); if(w.state==='before') return '🔒 تفتح بعد '+fmtCountdown(w.secs); return '⛔ مغلقة'; }
+function timerText(w){ if(w.state==='open') return w.secs==null ? 'مفتوحة' : (w.ext?'⏱ تمديد — متبقي ':'⏱ متبقي ')+fmtCountdown(w.secs); if(w.state==='before') return '🔒 تفتح بعد '+fmtCountdown(w.secs); return '⛔ مغلقة'; }
 function taskTimerHtml(l){
   if(!l.open_time && !l.close_time) return '';
-  const w=taskWindowState(l); const cls = w.state==='open'?'done':(w.state==='before'?'pending':'postponed');
+  const w=taskWindowState(l,taskRunOf(l.id)); const cls = w.state==='open'?'done':(w.state==='before'?'pending':'postponed');
   return `<span class="badge ${cls}" data-countdown="${l.id}" data-cstate="${w.state}">${timerText(w)}</span>`;
 }
 function taskWindowText(l){ if(!l.open_time && !l.close_time) return ''; return `<span class="tag-shift both">تفتح ${fmt12(l.open_time,'—')} · تقفل ${fmt12(l.close_time,'—')}</span>`; }
@@ -1300,10 +1306,12 @@ function startTimerTick(){
     let changed=false;
     document.querySelectorAll('[data-countdown]').forEach(el=>{
       const l=(S.taskLists||[]).find(x=>x.id===el.dataset.countdown); if(!l) return;
-      const w=taskWindowState(l); const t=timerText(w);
+      const w=taskWindowState(l,taskRunOf(l.id)); const t=timerText(w);
       if(el.textContent!==t) el.textContent=t;
       if(el.dataset.cstate!==w.state) changed=true;
     });
+    document.querySelectorAll('[data-opm-due]').forEach(el=>{ let k; try{ k=JSON.parse(el.dataset.opmDue); }catch(e){ return; } const left=opmDueLeftMs(k[0],k[1]); if(left==null) return; if(left<=0) changed=true; else { const tx=fmtMmSs(left); if(el.textContent!==tx) el.textContent=tx; } });
+    if(S.profile && ['admin','opm'].includes(S.profile.role) && S.tab==='home'){ const n=(S.opmDue||[]).filter(x=>new Date(x.due_at).getTime()<=Date.now()).length; if(n!==S._opmOverN){ S._opmOverN=n; changed=true; } }
     if(changed && !S.modal && !hasUnsavedInput()) render();
   },1000);
 }
@@ -1362,7 +1370,7 @@ function tabsForRole(role){
   if(role==='waste_sv') return [['waste','رفع المخلفات']];
   if(role==='supervisor') return [['today','قائمة اليوم'],['verify','التحقق من الهوية'],['violations','مخالفات العملاء']];
   if(role==='hk_manager') return [['home','الرئيسية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['violations','مخالفات العملاء'],['attendance','الحضور'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة'],['tasks','المهمات المجدولة']];
-  if(role==='opm_sv') return [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['attendance','الحضور'],['violations','مخالفات العملاء']];
+  if(role==='opm_sv') return [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['attendance','الحضور'],['verify','التحقق من الهوية'],['violations','مخالفات العملاء']];
   if(role==='hk_admin') return [['distribution','توزيع المسئولين'],['attendance','الحضور'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة']];
   if(role==='hk_senior_supervisor') return [['distribution','التوزيع واعتماد المهمات'],['violations','مخالفات العملاء'],['deliveries','وحدات التسليمات'],['orders','الخدمة المدفوعة']];
   return [];
@@ -1856,6 +1864,12 @@ function renderVerify(){
   const role=S.profile.role, v=S.verify, ses=v.session, z=v.zone;
   const stLabel={ enrolling:'جاري تسجيل الوجوه الصباحية', enrolled:'تم رفع الوجوه الصباحية — جاهز للنداء', calling:'النداء شغّال', closed:'تم إغلاق جلسة اليوم' };
   const note='<div style="font-size:11.5px;color:var(--text-dim);margin-top:8px;">الوجوه بتتحذف أوتوماتيك كل يوم، وكل يوم له جلسة خاصة.</div>';
+  if(role==='opm_sv'){   // عرض فقط: أعداد جلسة اليوم من غير أي زراير أو تعديل
+    const w=(ses&&+ses.workers_count)||0, s=(ses&&+ses.supervisors_count)||0;
+    return `<div class="card"><div style="font-weight:900;font-size:16px;margin-bottom:10px;">🔔 التحقق من الهوية — عرض فقط</div>
+      <div class="stat-row"><div class="stat blue"><div class="num">${w}</div><div class="lbl">عدد العمالة (جلسة اليوم)</div></div><div class="stat blue"><div class="num">${s}</div><div class="lbl">عدد المشرفين (جلسة اليوم)</div></div></div>
+      <div style="font-size:12.5px;color:var(--text-dim);margin-top:8px;">${ses?esc(stLabel[ses.status]||ses.status||''):'مفيش جلسة تحقق النهارده'}</div>${note}</div>`;
+  }
   if(role==='supervisor'){
     const c=fvMyCheck();
     if(!c||!ses||ses.status==='enrolled'||ses.status==='enrolling') return fvTeamCardHtml()+`<div class="card"><div class="empty-state"><span class="em">🧑‍🤝‍🧑</span>مفيش نداء تحقق دلوقتي — هيجيلك إشعار لما الإدارة تبدأ النداء</div></div>`;
@@ -2565,36 +2579,83 @@ function opmPending(){
   (S.pest||[]).forEach(q=>{ if(q.status!=='completed'||q.scheduled_date<OPMSV_FROM||q.scheduled_date<from7) return; const lr=opmLast('pest',q.id); if(!lr||lr.status==='returned') out.pest.push(q); });
   return out;
 }
-function opmLeftTxt(l){
+function opmLeftTxt(l,r){
+  if(r && r.date<S.today) return '<span style="color:var(--coral);font-weight:800;">مهمة يوم فات — الرفض نهائي</span>';
   const m=/^(\d{1,2}):(\d{2})/.exec(l&&l.close_time||''); if(!m) return '';
-  const left=(+m[1])*60+(+m[2])-fvCairoMin(); if(left<=0) return '<span style="color:var(--coral);font-weight:800;">الوقت خلص — الرفض نهائي</span>';
+  const left=(+m[1])*60+(+m[2])-fvCairoMin(); if(left<=0) return '<span style="color:var(--coral);font-weight:800;">وقتها خلص — الرفض بيفتحها 15 دقيقة زيادة</span>';
   return '<span style="color:var(--amber);font-weight:800;">باقي '+Math.floor(left/60)+'س '+(left%60)+'د على القفل</span>';
 }
-function opmCardHtml(kind,ref,title,lines,acceptLbl,rejectLbl){
+/* ---- عدّاد الـ30 دقيقة لكل بند (opm_due) ---- */
+async function loadOpmDue(){
+  const r=S.profile&&S.profile.role; if(!['admin','opm','opm_sv'].includes(r)) return;
+  try{ const q=await sb.from('opm_due').select('kind,ref_id,title,body,due_at,alerted'); if(q.error) throw q.error; S.opmDue=q.data||[]; }
+  catch(e){ console.warn('opm_due',e&&e.message); if(!S.opmDue) S.opmDue=[]; }
+}
+function opmDueOf(kind,ref){ return (S.opmDue||[]).find(x=>x.kind===kind&&x.ref_id===ref)||null; }
+function opmDueLeftMs(kind,ref){ const d=opmDueOf(kind,ref); return d? new Date(d.due_at).getTime()-Date.now() : null; }
+function fmtMmSs(ms){ const s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function cairoDateOf(ts){ try{ return new Intl.DateTimeFormat('en-CA',{ timeZone:'Africa/Cairo' }).format(new Date(ts)); }catch(e){ return String(ts||'').slice(0,10); } }
+// البنود اليومية (مكافحة الجدول / بنود المخلفات / مهام رفع المخلفات): مستنية تأكيد مشرف OPM
+async function loadOpmDaily(){
+  try{
+    const [done,rows]=await Promise.all([ sb.from('pest_schedule_done').select('row_id,date,done_by_name').gte('date',taskDateAgo(1)), sb.from('pest_schedule_rows').select('id,task') ]);
+    S.opmPestDone=done.error?[]:(done.data||[]); S.opmPestRows=rows.error?[]:(rows.data||[]);
+  }catch(e){ console.warn('opm daily',e); }
+  try{ await loadWaste(); }catch(e){}
+}
+function opmDailyPending(){
+  const out=[], from2=taskDateAgo(2); const open=(k,ref)=>{ const lr=opmLast(k,ref); return !lr||lr.status==='returned'; };
+  (S.opmPestDone||[]).forEach(d=>{ if(d.date<OPMSV_FROM) return; const ref=d.row_id+'|'+d.date; if(!open('pest_sched',ref)) return;
+    const row=(S.opmPestRows||[]).find(x=>x.id===d.row_id);
+    out.push({ kind:'pest_sched', ref, title:'مكافحة (جدول) — '+esc(row?row.task:''), lines:[ esc(d.date), d.done_by_name?('نفّذه: '+esc(d.done_by_name)):'' ] }); });
+  (S.svcItems||[]).forEach(i=>{ if(!i.done||i.service==='facade') return; const dd=cairoDateOf(i.done_at); if(dd<OPMSV_FROM||dd<taskDateAgo(1)) return; const ref=i.id+'|'+dd; if(!open('svc_item',ref)) return;
+    const l=(S.svcLists||[]).find(x=>x.id===i.list_id);
+    out.push({ kind:'svc_item', ref, title:(i.service==='pest'?'مكافحة':'مخلفات')+' — '+esc((l&&l.name)||'')+' · '+esc(i.label||''), lines:[ esc(dd), i.done_by_name?('نفّذه: '+esc(i.done_by_name)):'' ] }); });
+  (S.waste||[]).forEach(w=>{ if(!['completed','not_done'].includes(w.status)||w.date<OPMSV_FROM||w.date<from2) return; if(!open('waste',w.id)) return;
+    out.push({ kind:'waste', ref:w.id, title:'رفع مخلفات — '+esc(w.description||''), lines:[ esc(w.date)+' — '+(w.status==='completed'?'اتنفّذت':'لم تُنفّذ'+(w.reason?(': '+esc(w.reason)):'')) ] }); });
+  return out;
+}
+function opmCardHtml(kind,ref,title,lines,acceptLbl,rejectLbl,always){
+  const left=always?null:opmDueLeftMs(kind,ref), expired=left!=null&&left<=0;
+  const timer=left==null?'':(expired?'<div style="color:var(--coral);font-weight:900;margin-top:6px;">⏰ الوقت خلص — القرار بقى للأدمن / OPM</div>'
+    :`<div style="color:var(--amber);font-weight:800;margin-top:6px;">⏱ متبقي على قرارك <span data-opm-due="${esc(JSON.stringify([kind,ref]))}" style="font-variant-numeric:tabular-nums;">${fmtMmSs(left)}</span></div>`);
+  const btns=expired?'':`<div style="display:flex;gap:8px;margin-top:10px;"><button class="primary-btn" data-opm-ok="${esc(JSON.stringify([kind,ref]))}" style="flex:1;justify-content:center;">✅ ${acceptLbl}</button><button class="ghost-btn danger" data-opm-no="${esc(JSON.stringify([kind,ref,title.replace(/<[^>]*>/g,'')]))}" style="flex:1;justify-content:center;">❌ ${rejectLbl}</button></div>`;
   return `<div class="card" style="margin-bottom:10px;padding:12px;"><div style="font-weight:900;font-size:14px;margin-bottom:4px;">${title}</div>
-    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.9;">${lines.filter(Boolean).join('<br>')}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;"><button class="primary-btn" data-opm-ok="${esc(kind)}|${esc(ref)}" style="flex:1;justify-content:center;">✅ ${acceptLbl}</button><button class="ghost-btn danger" data-opm-no="${esc(kind)}|${esc(ref)}|${esc(title.replace(/<[^>]*>/g,''))}" style="flex:1;justify-content:center;">❌ ${rejectLbl}</button></div></div>`;
+    <div style="font-size:12.5px;color:var(--text-dim);line-height:1.9;">${lines.filter(Boolean).join('<br>')}</div>${timer}${btns}</div>`;
+}
+// رئيسية الأدمن / OPM: بنود مشرف OPM ماخدش فيها قرار (عدّى وقتها)
+function opmOverdueCardHtml(){
+  const role=S.profile&&S.profile.role; if(!['admin','opm'].includes(role)) return '';
+  const rows=(S.opmDue||[]).filter(x=>new Date(x.due_at).getTime()<=Date.now()).sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at)));
+  if(!rows.length) return '';
+  const hm=ts=>new Date(ts).toLocaleTimeString('ar-EG',{ hour:'2-digit', minute:'2-digit', timeZone:'Africa/Cairo' });
+  return `<div class="section-title"><h2>⏰ بنود مشرف OPM ماخدش فيها قرار <span style="background:var(--coral);color:#fff;border-radius:10px;padding:0 8px;font-size:12px;">${rows.length}</span></h2></div>`
+    + rows.map(x=>opmCardHtml(x.kind,x.ref_id,esc(x.title||x.kind),[ esc(x.body||''), 'وقت مشرف OPM خلص الساعة '+esc(hm(x.due_at)) ],'تم التأكد — اعتماد','مرفوض',true)).join('');
 }
 function renderOpmSvHome(){
   const P=opmPending(), today=S.today, dayLbl=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
   const nm=id=>esc(shownName(id)||'-');
   const sec=(n,title,cnt,body,empty)=>`<div class="section-title"><h2>${n} ${title}${cnt?` <span style="background:var(--coral);color:#fff;border-radius:10px;padding:0 8px;font-size:12px;">${cnt}</span>`:''}</h2></div>${body||`<div class="card" style="margin-bottom:12px;color:var(--text-dim);font-size:13px;">${empty}</div>`}`;
-  const tasksHtml=P.tasks.map(({r,l})=>{ const left=opmLeftTxt(l); const lr=opmLast('task',r.id);
+  const tasksHtml=P.tasks.map(({r,l})=>{ const left=opmLeftTxt(l,r); const lr=opmLast('task',r.id);
     return opmCardHtml('task',r.id,esc(l.name),[ `${l.shift==='morning'?'صباحي':l.shift==='evening'?'مسائي':'الاتنين'} — قفل المهمة ${esc(l.close_time||'-')} ${left?'· '+left:''}`, 'المنفّذ: '+(r.assigned_to?nm(r.assigned_to):'مشرفين الزون')+' — اعتمدها: '+(r.verified_by?nm(r.verified_by):'المشرف الأول'), r.date!==today?('تاريخ المهمة: '+esc(r.date)):'', lr&&lr.status==='returned'?('<span style="color:var(--amber);">اترجعت قبل كده وخلصت تاني — آخر ملاحظة: '+esc(lr.note||'')+'</span>'):'' ],'مقبول — معتمد من OPM','مرفوض'); }).join('');
   const attHtml=P.att.map(a=>opmCardHtml('attendance',String(a.id),'حضور '+esc(a.date)+' — '+esc(a.phase||'-')+' — '+esc(SHIFT_LABEL[a.shift]||''),[ 'مدير موقع: <b>'+(+a.site_manager_count||0)+'</b> · إداري موقع: <b>'+(+a.site_admin_count||0)+'</b> · مشرف أول: <b>'+(+a.senior_supervisor_count||0)+'</b> · مشرف: <b>'+(+a.supervisor_count||0)+'</b> · عامل: <b>'+(+a.worker_count||0)+'</b>', 'سجّلها إداري HK: '+nm(a.entered_by), a.notes?('ملاحظات: '+esc(a.notes)):'' ],'الأعداد صحيحة — تنزل في الحضور','فيها مشكلة')).join('');
   const pestHtml=P.pest.map(q=>opmCardHtml('pest',q.id,'مكافحة — '+esc(q.unit_code||''),[ esc(q.service_type||'')+' — '+esc(q.scheduled_date||''), 'فني المكافحة: '+(q.assigned_supervisor_id?nm(q.assigned_supervisor_id):'-')+' (نسّق معاه قبل ما تعتمد)', q.notes?('ملاحظات: '+esc(String(q.notes).slice(0,140))):'' ],'اعتماد الأعمال','مرفوض')).join('');
+  const D=opmDailyPending();
+  const dailyHtml=D.map(x=>opmCardHtml(x.kind,x.ref,x.title,x.lines,'تم التأكد من التنفيذ','مرفوض')).join('');
   const todayDec=(S.opmReviews||[]).filter(x=>String(x.decided_at||'').slice(0,10)===today || x.date===today).sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,8);
-  const KL={ task:'مهمة', pest:'مكافحة', attendance:'حضور' }, SL={ approved:'مقبول', returned:'اترجع', rejected:'مرفوض نهائي' };
+  const KL={ task:'مهمة', pest:'مكافحة', attendance:'حضور', pest_sched:'مكافحة (جدول)', svc_item:'بند يومي', waste:'مخلفات' }, SL={ approved:'مقبول', returned:'اترجع', rejected:'مرفوض نهائي' };
   const dl=(S.deliveries||[]).filter(d=>d.date===today), dlDone=dl.filter(d=>d.status==='completed').length;
   const od=(S.orders||[]).filter(o=>o.scheduled_date===today&&orderApproved(o)), odDone=od.filter(o=>o.status==='completed').length;
-  const total=P.tasks.length+P.att.length+P.pest.length;
+  const total=P.tasks.length+P.att.length+P.pest.length+D.length;
   return `<div class="card" style="margin-bottom:14px;background:var(--ink);color:#fff;"><div style="font-weight:900;font-size:16px;">أهلًا ${esc(shownName(S.session.user.id)||'')} 👋</div>
     <div style="font-size:13px;opacity:.9;margin-top:4px;">${esc(dayLbl)} — ${total?`عندك <b>${total}</b> حاجة مستنية قرارك، مرتبة من الأهم للأقل:`:'مفيش حاجة مستنية قرارك دلوقتي ✅'}</div>
-    <div style="font-size:12px;opacity:.85;margin-top:8px;line-height:1.9;">① مهام مجدولة (${P.tasks.length}) ← ② تأكيد الحضور (${P.att.length}) ← ③ مكافحة الحشرات (${P.pest.length})</div></div>`
+    <div style="font-size:12px;opacity:.85;margin-top:8px;line-height:1.9;">① مهام مجدولة (${P.tasks.length}) ← ② تأكيد الحضور (${P.att.length}) ← ③ مكافحة الحشرات (${P.pest.length}) ← ④ بنود يومية (${D.length})</div></div>`
+   + `<div class="card" style="margin-bottom:14px;overflow-x:auto;"><h3 style="margin-top:0;font-size:14px;">هيكل التوزيع اليومي</h3><div id="orgChart"></div></div>`
    + sec('①','مهام مجدولة اتعتمدت من المشرف الأول — مستنية قرارك',P.tasks.length,tasksHtml,'مفيش مهام مجدولة مستنية قرارك. أي مهمة تتعتمد هتظهر هنا فورًا ويجيلك إشعار.')
    + sec('②','تأكيد أعداد الحضور اليومي (من إداري HK)',P.att.length,attHtml,'مفيش أعداد حضور مستنية تأكيدك.')
    + sec('③','أعمال مكافحة الحشرات المنتهية — اعتماد بالتنسيق مع الفني',P.pest.length,pestHtml,'مفيش أعمال مكافحة مستنية اعتمادك.')
-   + `<div class="section-title"><h2>④ للعلم فقط — النهارده</h2></div><div class="stat-row"><div class="stat mint"><div class="num">${dlDone}/${dl.length}</div><div class="lbl">وحدات تسليم منتهية</div></div><div class="stat blue"><div class="num">${odDone}/${od.length}</div><div class="lbl">خدمة مدفوعة منتهية</div></div></div>
+   + sec('④','بنود يومية (مكافحة / مخلفات) — تأكيد التنفيذ',D.length,dailyHtml,'مفيش بنود يومية مستنية تأكيدك.')
+   + `<div class="section-title"><h2>⑤ للعلم فقط — النهارده</h2></div><div class="stat-row"><div class="stat mint"><div class="num">${dlDone}/${dl.length}</div><div class="lbl">وحدات تسليم منتهية</div></div><div class="stat blue"><div class="num">${odDone}/${od.length}</div><div class="lbl">خدمة مدفوعة منتهية</div></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${['orders','deliveries','pest','attendance','violations'].map(t=>`<button class="ghost-btn" data-tab="${t}">${esc((tabsForRole('opm_sv').find(x=>x[0]===t)||[])[1]||t)}</button>`).join('')}</div>`
    + (todayDec.length?`<div class="section-title"><h2>قراراتك النهارده</h2></div><div class="card" style="margin-bottom:14px;">${todayDec.map(x=>`<div style="padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px;"><b>${KL[x.kind]||x.kind}</b> — ${SL[x.status]||x.status}${x.note?` — ${esc(x.note)}`:''}</div>`).join('')}</div>`:'');
 }
@@ -2609,7 +2670,7 @@ async function opmDecide(kind,ref,decision,note,photos){
 }
 async function refreshOpmSv(full){
   try{
-    await Promise.all([ refreshTodayTasks(), loadOpmReviews(), dbSelect('pest_control_requests').then(d=>{ if(d) S.pest=d; }), dbSelect('paid_service_orders').then(d=>{ if(d) S.orders=d; }), loadAttendance() ]);
+    await Promise.all([ refreshTodayTasks(), loadOpmReviews(), dbSelect('pest_control_requests').then(d=>{ if(d) S.pest=d; }), dbSelect('paid_service_orders').then(d=>{ if(d) S.orders=d; }), loadAttendance(), loadOpmDue(), loadOpmDaily(), loadSvcData(), refreshAssignments() ]);
   }catch(e){ console.warn('refreshOpmSv',e); }
   if(full || (!S.modal && !hasUnsavedInput())) render();
 }
@@ -2620,12 +2681,13 @@ function renderOpmReject(){
     <div class="form-row"><label>صور (اختياري — لحد 3)</label>
       <label class="ghost-btn file-btn" style="display:block;text-align:center;">${ICON.camera()} إضافة صورة<input type="file" accept="image/*" capture="environment" id="opr-photo"></label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${m.photos.map((ph,i)=>`<div style="position:relative;"><img src="${ph}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;"><button data-opr-rm="${i}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border:0;border-radius:50%;background:#d64545;color:#fff;cursor:pointer;">✕</button></div>`).join('')}</div></div>
-    <p style="font-size:12px;color:var(--text-dim);line-height:1.8;">${m.kind==='task'?'لو في وقت متبقي في المهمة بترجع للمشرف الأول يقفل ملاحظتك. لو الوقت خلص بتتقفل مرفوضة وبتتخصم من الـ KPI ويوصل إشعار للإدارة والـ OPM.':'بترجع للفني/إداري الحضور يصلّح ويعيد التسليم، ويوصله إشعار بسبب الرفض.'}</p>
+    <p style="font-size:12px;color:var(--text-dim);line-height:1.8;">${m.kind==='task'?'مهمة النهارده بترجع للمشرف الأول ويتفتحله 15 دقيقة زيادة (حتى لو وقتها خلص) ويوصله إشعار بسبب الرفض. لو المهمة من يوم فات بتتقفل مرفوضة نهائي وبتتخصم من الـ KPI ويوصل إشعار للإدارة والـ OPM.':'بترجع للفني/إداري الحضور يصلّح ويعيد التسليم، ويوصله إشعار بسبب الرفض.'}</p>
     <button class="primary-btn danger" style="width:100%;justify-content:center;" id="opr-go">❌ تأكيد الرفض</button>`);
 }
 function bindOpmSv(){
-  document.querySelectorAll('[data-opm-ok]').forEach(b=>b.onclick=async()=>{ const [k,r]=b.dataset.opmOk.split('|'); b.disabled=true; await opmDecide(k,r,'approve'); });
-  document.querySelectorAll('[data-opm-no]').forEach(b=>b.onclick=()=>{ const [k,r,t]=b.dataset.opmNo.split('|'); S.modal={ type:'opmReject', kind:k, ref:r, title:t, photos:[] }; render(); });
+  document.querySelectorAll('[data-opm-ok]').forEach(b=>b.onclick=async()=>{ const [k,r]=JSON.parse(b.dataset.opmOk); b.disabled=true; await opmDecide(k,r,'approve'); });
+  document.querySelectorAll('[data-opm-no]').forEach(b=>b.onclick=()=>{ const [k,r,t]=JSON.parse(b.dataset.opmNo); S.modal={ type:'opmReject', kind:k, ref:r, title:t, photos:[] }; render(); });
+  if(document.getElementById('orgChart')) renderOrgChart();
 }
 function bindOpmReject(){
   const go=document.getElementById('opr-go'); if(!go) return; const m=S.modal;
@@ -2672,7 +2734,7 @@ function renderHome(){
   return `
   <div class="stat-row">${extraCard}${attEditCard}${cardsHtml}${attendanceCard}</div>
   ${(role==='admin'||role==='opm'||role==='hk_manager')? `<div class="card" style="margin-bottom:14px;overflow-x:auto;"><h3 style="margin-top:0;font-size:14px;">هيكل التوزيع اليومي</h3><div id="orgChart"></div></div>` : ''}
-  ${undistributedCardHtml()}${opmRejectedCardHtml()}
+  ${opmOverdueCardHtml()}${undistributedCardHtml()}${opmRejectedCardHtml()}
   <div class="card" style="margin-bottom:14px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <h3 style="margin:0;font-size:14.5px;">المهمات المجدولة اليوم</h3>
@@ -2731,6 +2793,7 @@ function renderSystemSearchResults(q){
   box.querySelectorAll('[data-search-goto]').forEach(el=>el.onclick=()=>{ S.tab=el.dataset.searchGoto; render(); });
 }
 function bindHome(){
+  bindOpmSv();
   document.querySelectorAll('[data-goto]').forEach(el=>el.onclick=()=>{ S.tab=el.dataset.goto; render(); });
   const searchInput=document.getElementById('sys-search');
   if(searchInput) searchInput.oninput=()=>renderSystemSearchResults(searchInput.value);
@@ -4053,7 +4116,7 @@ function tasksForShift(shift){ return sortedTaskLists().filter(l=>l.active!==fal
 function taskMissed(l,run){
   if(!l||!run||run.status==='completed'||run.supervisor_marked_done) return false;
   if(run.date && run.date<S.today) return true;
-  return !!l.close_time && taskWindowState(l).state==='closed';
+  return !!l.close_time && taskWindowState(l,run).state==='closed';
 }
 function canOverrideClosed(){ const r=S.profile&&S.profile.role; return r==='admin'||r==='opm'; }
 const MISSED_BADGE='<span class="badge postponed"><span class="dot"></span>⛔ أُغلقت قبل الإنجاز</span>';
@@ -4064,16 +4127,18 @@ function taskRunBadge(run){
   return '<span class="badge pending"><span class="dot"></span>قيد التنفيذ</span>';
 }
 const TASK_RUN_COLS='id,date,list_id,status,supervisor_marked_done,supervisor_marked_done_at,verified_by,completed_at,notes,assigned_to,marked_by,review_status,review_note,reviewed_by,rework_count';
-const TASK_RUN_COLS_AT=TASK_RUN_COLS+',assigned_at';   // assigned_at بيتضاف بـ update_v42 — لو لسه مش موجود بنرجع للأعمدة القديمة
+const TASK_RUN_COLS_AT=TASK_RUN_COLS+',assigned_at';
+function taskRunCols(){ return TASK_RUN_COLS+(S._noAssignedAt?'':',assigned_at')+(S._noExtend?'':',extend_until'); }   // extend_until بييجي من SQL رقم 09
+function taskRunColsFix(rs){ let ch=false; rs.forEach(x=>{ const m=(x&&x.error&&x.error.message)||''; if(!S._noAssignedAt&&/assigned_at/i.test(m)){ S._noAssignedAt=true; ch=true; } if(!S._noExtend&&/extend_until/i.test(m)){ S._noExtend=true; ch=true; } }); return ch; }   // assigned_at بيتضاف بـ update_v42 — لو لسه مش موجود بنرجع للأعمدة القديمة
 const TASK_RECENT_DAYS=14;   // التحميل العادي لآخر 14 يوم بس (توفير Egress) — التقارير بتجيب الأقدم عند الطلب
 function taskDateAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return dateStr(d); }
 async function loadTaskData(){
   // الـ API بيقطع أي استعلام عند 1000 صف، فبنقسّم على شريحتين
   const dOld=taskDateAgo(TASK_RECENT_DAYS), dMid=taskDateAgo(Math.round(TASK_RECENT_DAYS/2));
   const fetchRuns=(cols)=>Promise.all([ sb.from('task_runs').select(cols).gte('date', dOld).lt('date', dMid), sb.from('task_runs').select(cols).gte('date', dMid) ]);
-  const [lists, items, rr] = await Promise.all([ dbSelect('task_lists'), dbSelect('task_items'), fetchRuns(S._noAssignedAt?TASK_RUN_COLS:TASK_RUN_COLS_AT) ]);
+  const [lists, items, rr] = await Promise.all([ dbSelect('task_lists'), dbSelect('task_items'), fetchRuns(taskRunCols()) ]);
   let [r1, r2]=rr;
-  if(!S._noAssignedAt && [r1,r2].some(x=>x.error && /assigned_at/i.test(x.error.message||''))){ S._noAssignedAt=true; [r1,r2]=await fetchRuns(TASK_RUN_COLS); }
+  for(let i=0;i<2&&taskRunColsFix([r1,r2]);i++) [r1,r2]=await fetchRuns(taskRunCols());
   if(lists) S.taskLists=lists;
   if(items) S.taskItems=items;
   const bad=[r1,r2].find(x=>x.error);
@@ -4107,9 +4172,8 @@ async function loadTaskRunItems(){
 }
 // تحديث خفيف: مهام النهاردة وبنودها بس (بدل تحميل 14 يوم) — بيستخدمه المشرف والمشرف الأول
 async function refreshTodayTasks(){
-  const cols=S._noAssignedAt?TASK_RUN_COLS:TASK_RUN_COLS_AT;
-  let r=await sb.from('task_runs').select(cols).eq('date',S.today);
-  if(r.error && /assigned_at/i.test(r.error.message||'')){ S._noAssignedAt=true; r=await sb.from('task_runs').select(TASK_RUN_COLS).eq('date',S.today); }
+  let r=await sb.from('task_runs').select(taskRunCols()).eq('date',S.today);
+  for(let i=0;i<2&&taskRunColsFix([r]);i++) r=await sb.from('task_runs').select(taskRunCols()).eq('date',S.today);
   if(r.error||!r.data) return false;
   S.taskRuns=(S.taskRuns||[]).filter(x=>x.date!==S.today).concat(r.data);
   await loadTaskRunItems(); return true;
@@ -4117,8 +4181,9 @@ async function refreshTodayTasks(){
 // مهمة واحدة طازة من الداتا بيز (قبل ما المشرف الأول يراجع ويعتمد)
 async function refreshRunFresh(runId){
   try{
-    const cols=S._noAssignedAt?TASK_RUN_COLS:TASK_RUN_COLS_AT;
-    const [a,b]=await Promise.all([ sb.from('task_runs').select(cols).eq('id',runId), sb.from('task_run_items').select('*').eq('run_id',runId) ]);
+    let a=await sb.from('task_runs').select(taskRunCols()).eq('id',runId);
+    for(let i=0;i<2&&taskRunColsFix([a]);i++) a=await sb.from('task_runs').select(taskRunCols()).eq('id',runId);
+    const b=await sb.from('task_run_items').select('*').eq('run_id',runId);
     if(a.error||b.error) return false;
     if(a.data && a.data[0]) S.taskRuns=(S.taskRuns||[]).filter(x=>x.id!==runId).concat(a.data[0]);
     if(b.data) S.taskRunItems=(S.taskRunItems||[]).filter(x=>x.run_id!==runId).concat(b.data);
@@ -4230,7 +4295,7 @@ function renderSupTaskLists(shift){
     const run=taskRunOf(l.id); if(!run) return '';
     const items=taskItemsOf(l.id); const {done,total}=taskProgress(l);
     const locked = run.status==='completed';
-    const w=taskWindowState(l); const winOpen = w.state==='open';
+    const w=taskWindowState(l,run); const winOpen = w.state==='open';
     const z=zoneOfList(l.id);
     const rejected = run.review_status==='rejected' && !run.supervisor_marked_done && !locked;
     const frozen = locked || (!winOpen && !canOverrideClosed());
@@ -4534,10 +4599,10 @@ async function refreshAssignments(){
   { const _t=todayStr(); if(_t!==S.today){ S.today=_t; S.deliveryDate=_t; S.attendanceDate=_t; try{ await loadTaskData(); await ensureTodayTaskRuns(); }catch(e){} } }
   const role = S.profile && S.profile.role;
   const isDist = DIST_ROLES.includes(role);
-  if(!isDist && role!=='supervisor') return;
+  if(!isDist && role!=='supervisor' && role!=='opm_sv') return;
   const [pres, ses] = await Promise.all([
     dbSelect('daily_presence', { date: S.today }),
-    isDist ? dbSelect('distribution_sessions', { date: S.today }) : Promise.resolve(null),
+    (isDist||role==='opm_sv') ? dbSelect('distribution_sessions', { date: S.today }) : Promise.resolve(null),
   ]);
   if(pres) S.presence = withMoved(pres);
   if(ses) S.distSession = ses[0] || null;
@@ -7919,6 +7984,8 @@ async function loadRoleData(){
   if(wantsTasks){ await loadTaskData(); if(!isOpmSvR) await ensureTodayTaskRuns(); }
   if(['admin','opm','hk_manager','hk_admin','hk_senior_supervisor','supervisor','opm_sv'].includes(role)){ await loadZoneData(); await loadWorkerCounts(); }
   if(['admin','opm','hk_manager','hk_admin','opm_sv'].includes(role)) await loadOpmReviews();
+  if(['admin','opm','opm_sv'].includes(role)) await loadOpmDue();
+  if(role==='opm_sv') await loadOpmDaily();
   if(role==='admin'||role==='opm') await loadLabor();
   if(urgentRoles().includes(role)) await loadUrgent();
   if(['admin','opm','fm_dispatcher','supervisor','hk_manager','hk_admin','hk_senior_supervisor','pest_sv','waste_sv'].includes(role)) await loadEmergencies();
@@ -8168,6 +8235,7 @@ function startDistPoll(){
     if(!['admin','opm','hk_manager','hk_admin','hk_senior_supervisor','supervisor','opm_sv'].includes(S.profile.role)) return;
     if(hasUnsavedInput()) return;
     if(S.profile.role==='opm_sv'){ await refreshOpmSv(false); return; }
+    if(['admin','opm'].includes(S.profile.role)) await loadOpmDue();
     await refreshAssignments();
     if(['supervisor','hk_senior_supervisor'].includes(S.profile.role)){ try{ await refreshTodayTasks(); }catch(e){} }
     if(S.profile.role==='supervisor'){ try{ await loadDeliveries(); await loadOrders(); await loadSideSvc(); }catch(e){} }
