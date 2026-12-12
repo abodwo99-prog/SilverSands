@@ -626,6 +626,28 @@ th{font-weight:500;}
 .card{padding-top:18px;padding-bottom:18px;}
 .card,.stat,.tbl-wrap,.toolbar,.sidebar{border-color:rgba(255,253,248,.16);box-shadow:0 24px 60px -24px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,253,248,.10);}
 html[data-theme="light"] .card,html[data-theme="light"] .stat,html[data-theme="light"] .tbl-wrap,html[data-theme="light"] .toolbar,html[data-theme="light"] .sidebar{border-color:var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.7);}
+
+/* ===== ui-dark-fix: dark-mode contrast, ring cards, earthy-blue bars/buttons ===== */
+:root,html[data-theme="dark"]{--solid:#1d1611;--solid-2:#33271e;--sc-ok:#8fe0ac;--sc-warn:#f2cc78;--sc-blue:#8cd0e8;--sc-gray:#b0ada6;--bar:#8FA9D8;--bar-2:#a5b9e2;--on-bar:#14110e;--bar-glow:rgba(143,169,216,.45);}
+html[data-theme="light"]{--solid:#fffaf1;--solid-2:#efe5d3;--sc-ok:#2f8a55;--sc-warn:#9a6008;--sc-blue:#0b6f7b;--sc-gray:#6b5e50;--bar:#5b7db5;--bar-2:#6f8fc6;--on-bar:#ffffff;--bar-glow:rgba(91,125,181,.4);}
+html[data-theme="dark"] [style*="background:var(--ink)"]:not(.mfx *,.mfx){background:var(--solid-2) !important;color:var(--text) !important;}
+html[data-theme="dark"] [style*="color:#666"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#7a8696"]:not(.mfx *,.mfx){color:var(--text-dim) !important;}
+html[data-theme="dark"] [style*="color:#222"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#444"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#1F1F24"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#111"]:not(.mfx *,.mfx){color:var(--text) !important;}
+html[data-theme="dark"] [style*="color:#c0392b"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#b3291e"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#C2352A"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#a01414"]:not(.mfx *,.mfx){color:#f59a8c !important;}
+html[data-theme="dark"] [style*="color:#17803a"]:not(.mfx *,.mfx){color:#8fe0ac !important;}
+html[data-theme="dark"] [style*="color:#8a6d00"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#9A6200"]:not(.mfx *,.mfx),html[data-theme="dark"] [style*="color:#8a5600"]:not(.mfx *,.mfx){color:#f2cc78 !important;}
+.stat.service-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 14px 16px;cursor:pointer;}
+.service-card .ring{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,253,248,.12) 0);margin:0 auto 10px;}
+html[data-theme="light"] .service-card .ring{background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(90,60,30,.12) 0);}
+.service-card .ring-in{width:68px;height:68px;border-radius:50%;background:var(--solid);display:flex;align-items:center;justify-content:center;}
+.service-card .num{font-size:19px;font-weight:600;color:var(--text) !important;line-height:1;}
+.sc-chip{display:inline-block;margin-top:9px;font-size:11px;padding:3px 11px;border-radius:99px;font-weight:500;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);}
+@media(min-width:821px){ .stat-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));} }
+@media(max-width:820px){ .service-card .ring{width:68px;height:68px;} .service-card .ring-in{width:54px;height:54px;} .service-card .num{font-size:15px;} }
+.primary-btn{background:linear-gradient(180deg,var(--bar-2),var(--bar)) !important;color:var(--on-bar) !important;box-shadow:0 8px 22px -8px var(--bar-glow) !important;}
+.primary-btn:disabled{background:rgba(120,110,100,.4) !important;color:var(--text-dim) !important;box-shadow:none !important;}
+.primary-btn.danger{background:linear-gradient(180deg,#ff8a7b,#e5584a) !important;color:#fff !important;box-shadow:none !important;}
+.svc-bar>div{background:var(--bar) !important;}
 </style>
 </head>
 <body>
@@ -2439,6 +2461,7 @@ function curLang(){ return document.documentElement.lang==='en-GB'?'en':'ar'; }
 function uiLoc(){ return curLang()==='en'?'en-GB':'ar-EG'; }
 function themeBtnHtml(id){ return `<button class="tgl" id="${id}" title="${curTheme()==='dark'?'مظهر فاتح':'مظهر داكن'}" aria-label="theme">${curTheme()==='dark'?ICON_SUN:ICON_MOON}</button>`; }
 function langBtnHtml(id){ return `<button class="tgl" id="${id}" data-noi18n title="${curLang()==='ar'?'English':'العربية'}" aria-label="language">${curLang()==='ar'?'EN':'ع'}</button>`; }
+function chartPal(){ const d=document.documentElement.getAttribute('data-theme')==='dark'; return d?{done:'#8fe0ac',sched:'#8FA9D8',rej:'#f59a8c',line:'#8FA9D8',fill:'rgba(143,169,216,.16)'}:{done:'#2f8a55',sched:'#5b7db5',rej:'#b93126',line:'#5b7db5',fill:'rgba(91,125,181,.14)'}; }
 function T(s){ return (curLang()==='en'&&window.ORA_I18N)?ORA_I18N.tr(s):s; }
 function applyChartTheme(){ try{ if(typeof Chart!=='undefined'&&Chart.defaults){ const cs=getComputedStyle(document.documentElement); Chart.defaults.color=cs.getPropertyValue('--text-dim').trim()||'#b0ada6'; Chart.defaults.borderColor=cs.getPropertyValue('--line').trim()||'rgba(255,253,248,.12)'; } }catch(e){} }
 function setTheme(th){ document.documentElement.setAttribute('data-theme',th); try{ localStorage.setItem('ss_theme',th); }catch(e){} const m=document.getElementById('meta-theme'); if(m) m.setAttribute('content',th==='light'?'#3a2a1d':'#0f0d0b'); applyChartTheme(); render(); }
@@ -2635,12 +2658,17 @@ function bindFmUnitBar(){
 
 /* ============================= HOME (admin/opm) ============================= */
 function serviceCard(color, icon, label, valueHtml, tabId){
-  return `<div class="stat ${color} service-card" data-goto="${tabId}">
-    <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="num">${valueHtml}</div>
-      <div style="color:var(--text-dim);opacity:.6;">${ICON[icon]?ICON[icon](20):''}</div>
-    </div>
-    <div class="lbl">${esc(label)}</div>
+  // حلقة تقدّم + شارة حالة (شكل فقط — نفس الكلاسات و data-goto)
+  const plain=String(valueHtml).replace(/<[^>]*>/g,'').trim(); const m=/^(\d+)\s*\/\s*(\d+)$/.exec(plain);
+  let c='var(--sc-blue)', pct=100, chip='النهاردة';
+  if(m){ const x=+m[1], y=+m[2];
+    if(y===0){ c='var(--sc-gray)'; pct=0; chip='لا يوجد'; }
+    else if(x>=y){ c='var(--sc-ok)'; pct=100; chip='مكتمل'; }
+    else { pct=Math.round(x/y*100); c=x>0?'var(--sc-warn)':'var(--sc-blue)'; chip=pct+'٪ منجز'; } }
+  return `<div class="stat ${color} service-card" data-goto="${tabId}" style="--c:${c};--p:${pct}">
+    <div class="ring"><div class="ring-in"><div class="num">${valueHtml}</div></div></div>
+    <div class="lbl" style="display:flex;align-items:center;justify-content:center;gap:6px;"><span style="color:var(--text-dim);opacity:.7;display:inline-flex;">${ICON[icon]?ICON[icon](15):''}</span>${esc(label)}</div>
+    <span class="sc-chip">${chip}</span>
   </div>`;
 }
 
@@ -2928,14 +2956,15 @@ function bindHome(){
 }
 function drawHomeCharts(){
   if(typeof Chart!=='undefined' && Chart.defaults) Chart.defaults.maintainAspectRatio=false;
-  applyChartTheme();
+  applyChartTheme(); try{ Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; }catch(e){}
+  const P=chartPal();
   const el=document.getElementById('chartHome'); if(el && typeof Chart!=='undefined'){
     const days=[]; const vals=[];
     for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const ds=dateStr(d);
       days.push(d.toLocaleDateString(uiLoc(),{weekday:'short'}));
       vals.push((S.taskRuns||[]).filter(x=>x.date===ds && x.status==='completed').length);
     }
-    new Chart(el, { type:'line', data:{ labels:days, datasets:[{label:T('مهمات معتمدة'), data:vals, borderColor:'#3B8BE6', backgroundColor:'rgba(59,139,230,.18)', fill:true, tension:.35 }] }, options:{ plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} } });
+    new Chart(el, { type:'line', data:{ labels:days, datasets:[{label:T('مهمات معتمدة'), data:vals, borderColor:P.line, backgroundColor:P.fill, fill:true, tension:.35 }] }, options:{ plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} } });
   }
   const elm=document.getElementById('chartMonthly'); if(elm && typeof Chart!=='undefined'){
     const now=new Date();
@@ -2949,9 +2978,9 @@ function drawHomeCharts(){
       rejVals.push((S.opmReviews||[]).filter(x=>x.kind==='task'&&x.status==='rejected'&&x.date===ds).length);
     }
     new Chart(elm, { type:'bar', data:{ labels, datasets:[
-      { label:T('معتمدة'), data:doneVals, backgroundColor:'#DA8B1F' },
-      { label:T('مهمات مجدولة'), data:checklistVals, backgroundColor:'#3B8BE6' },
-      { label:T('مرفوضة من مشرف OPM'), data:rejVals, backgroundColor:'#D9483B' },
+      { label:T('معتمدة'), data:doneVals, backgroundColor:P.done, borderRadius:3 },
+      { label:T('مهمات مجدولة'), data:checklistVals, backgroundColor:P.sched, borderRadius:3 },
+      { label:T('مرفوضة من مشرف OPM'), data:rejVals, backgroundColor:P.rej, borderRadius:3 },
     ]}, options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:11,font:{size:10.5}}}}, scales:{ x:{ stacked:false, ticks:{font:{size:9}} }, y:{ beginAtZero:true, ticks:{stepSize:1} } } } });
   }
   renderOrgChart();
