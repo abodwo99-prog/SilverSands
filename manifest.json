@@ -1,13 +1,13 @@
 {
-  "name": "Silversands - نظام إدارة النظافة",
-  "short_name": "Silversands",
-  "description": "نظام متابعة خدمات النظافة العامة بمجمع Silversands",
+  "name": "Ora Soft Services Operations",
+  "short_name": "ORA Ops",
+  "description": "Ora Soft Services Operations — Silversands",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5F3EC",
-  "theme_color": "#0E3A6E",
+  "background_color": "#0f0d0b",
+  "theme_color": "#0f0d0b",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
