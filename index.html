@@ -2991,7 +2991,8 @@ function renderHome(){
     { id:'tasks', color:'mint', icon:'list', label:'المهمات المجدولة اليوم', data:S.taskRuns||[], field:'date' },
   ];
   const cardsHtml = cardDefs.filter(c=>roleTabs.includes(c.id)).map(c=>{
-    const items = c.data.filter(x=>x[c.field]===S.today);
+    let items = c.data.filter(x=>x[c.field]===S.today);
+    if(c.id==='tasks'){ const dueIds=new Set((S.taskLists||[]).filter(l=>l.active!==false && taskDueToday(l)).map(l=>l.id)); items=items.filter(x=>dueIds.has(x.list_id)); } /* المطلوب اليوم بس */
     let done = items.filter(x=> x.status==='completed').length, total = items.length;
     if(['pest','facade','waste'].includes(c.id)){ const ex=homeDailyExtra(c.id); done+=ex.d; total+=ex.t; }
     return serviceCard(c.color, c.icon, c.label, `${done}/${total}`, c.id);
