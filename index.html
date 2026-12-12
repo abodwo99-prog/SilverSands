@@ -2510,7 +2510,7 @@ function renderBellDropdown(){
 
 function bindGlobalEvents(){
   paintStatusSelects();
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=async ()=>{ S.drawer=null; S.tasksQr=false; S.tab=b.dataset.tab; if(S.tab==='sideservices') S.modReqsLoaded=false; if(S.tab==='distribution'||S.tab==='today'||S.tab==='home') await refreshAssignments(); if(S.tab==='attendance') await loadAttendance(); if(S.tab==='cards') await loadCardHolders(); if(S.tab==='verify') await loadVerify(); if(S.tab==='violations') await loadViolations(); if(S.tab==='reports') await loadDailyReports(); if(S.tab==='pest' && S.pestSchedLoaded) await loadPestSched(); render(); });
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=async ()=>{ S.drawer=null; S.tasksQr=false; S.tab=b.dataset.tab; if(S.tab==='sideservices') S.modReqsLoaded=false; if(S.tab==='distribution'||S.tab==='today'||S.tab==='home') await refreshAssignments(); if(S.tab==='attendance') await loadAttendance(); if(S.tab==='cards') await loadCardHolders(); if(S.tab==='verify') await loadVerify(); if(S.tab==='violations') await loadViolations(); if(S.tab==='reports') await loadDailyReports(); if(S.tab==='pest' && S.pestSchedLoaded) await loadPestSched(); if(S.tab==='home' && ['admin','opm'].includes(S.profile.role)) await loadPestHome(); render(); });
   const mts=document.getElementById('mobile-tab-select'); if(mts) mts.onchange=async e=>{ S.tab=e.target.value; if(S.tab==='verify'){ try{ await loadVerify(); }catch(x){} } render(); };
   const lb=document.getElementById('logout-btn'); if(lb) lb.onclick=doSignOut;
   document.querySelectorAll('[data-view-photo]').forEach(b=>b.onclick=(e)=>{
@@ -2657,6 +2657,28 @@ function bindFmUnitBar(){
 }
 
 /* ============================= HOME (admin/opm) ============================= */
+/* بنود اليوم الفعلية لكروت الرئيسية (مكافحة/واجهات/مخلفات) — قراءة فقط، بدون أي تأثير جانبي */
+async function loadPestHome(){
+  try{
+    const [r,d]=await Promise.all([ sb.from('pest_schedule_rows').select('id,weekday').order('position'), sb.from('pest_schedule_done').select('row_id,date,status').eq('date',S.today) ]);
+    if(r.error||d.error) return;
+    S.pestHomeRows=r.data||[]; S.pestHomeDone=d.data||[]; S.pestHomeLoaded=true;
+  }catch(e){ console.warn('loadPestHome',e); }
+}
+function cairoDayOf(iso){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date(iso)); }catch(e){ return ''; } }
+function homeDailyExtra(id){
+  if(id==='pest'){
+    if(!S.pestHomeLoaded) return {t:0,d:0};
+    const wd=psWeekdayOf(S.today);
+    const rows=(S.pestHomeRows||[]).filter(r=>r.weekday===wd);
+    const d=rows.filter(r=>(S.pestHomeDone||[]).some(x=>x.row_id===r.id && x.date===S.today && x.status!=='not_done')).length;
+    return {t:rows.length,d};
+  }
+  const it=(S.svcItems||[]).filter(i=>i.service===id);
+  if(id==='waste') return {t:it.length,d:it.filter(i=>i.done).length};
+  if(id==='facade'){ const n=it.filter(i=>i.done && i.done_at && cairoDayOf(i.done_at)===S.today).length; return {t:n,d:n}; }
+  return {t:0,d:0};
+}
 function serviceCard(color, icon, label, valueHtml, tabId){
   // حلقة تقدّم + شارة حالة (شكل فقط — نفس الكلاسات و data-goto)
   const plain=String(valueHtml).replace(/<[^>]*>/g,'').trim(); const m=/^(\d+)\s*\/\s*(\d+)$/.exec(plain);
@@ -2875,8 +2897,9 @@ function renderHome(){
   ];
   const cardsHtml = cardDefs.filter(c=>roleTabs.includes(c.id)).map(c=>{
     const items = c.data.filter(x=>x[c.field]===S.today);
-    const done = items.filter(x=> x.status==='completed').length;
-    return serviceCard(c.color, c.icon, c.label, `${done}/${items.length}`, c.id);
+    let done = items.filter(x=> x.status==='completed').length, total = items.length;
+    if(['pest','facade','waste'].includes(c.id)){ const ex=homeDailyExtra(c.id); done+=ex.d; total+=ex.t; }
+    return serviceCard(c.color, c.icon, c.label, `${done}/${total}`, c.id);
   }).join('');
   const pendingExtra = (role==='admin'||role==='opm') ? S.orders.filter(o=>o.approval_status==='pending').length : 0;
   const extraCard = pendingExtra ? serviceCard('coral','dollar','طلبات وحدات إضافية بانتظار موافقتك', String(pendingExtra), 'orders') : '';
@@ -8148,6 +8171,7 @@ async function loadRoleData(){
   if(urgentRoles().includes(role)) await loadUrgent();
   if(['admin','opm','fm_dispatcher','supervisor','hk_manager','hk_admin','hk_senior_supervisor','pest_sv','waste_sv'].includes(role)) await loadEmergencies();
   if(isMgmt || isSvcSV(role) || isOpmSvR) await loadSvcData();
+  if(isMgmt) await loadPestHome();
   checkPendingExtras(false);
 }
 
