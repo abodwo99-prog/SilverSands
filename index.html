@@ -2609,7 +2609,7 @@ function renderBellDropdown(){
 
 function bindGlobalEvents(){
   paintStatusSelects();
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=async ()=>{ S.drawer=null; S.tasksQr=false; S.tab=b.dataset.tab; if(S.tab==='sideservices') S.modReqsLoaded=false; if(S.tab==='distribution'||S.tab==='today'||S.tab==='home') await refreshAssignments(); if(S.tab==='attendance') await loadAttendance(); if(S.tab==='cards') await loadCardHolders(); if(S.tab==='verify') await loadVerify(); if(S.tab==='violations') await loadViolations(); if(S.tab==='reports') await loadDailyReports(); if(S.tab==='pest' && S.pestSchedLoaded) await loadPestSched(); if(S.tab==='home' && ['admin','opm'].includes(S.profile.role)) await loadPestHome(); render(); });
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=async ()=>{ S.drawer=null; S.tasksQr=false; S.tab=b.dataset.tab; if(S.tab==='sideservices') S.modReqsLoaded=false; if(S.tab==='distribution'||S.tab==='today'||S.tab==='home') await refreshAssignments(); if(S.tab==='distribution'){ try{ await loadZoneData(); await loadWorkerCounts(); S._hkAt=Date.now(); S._hkDay=S.today; }catch(e){} } if(S.tab==='attendance') await loadAttendance(); if(S.tab==='cards') await loadCardHolders(); if(S.tab==='verify') await loadVerify(); if(S.tab==='violations') await loadViolations(); if(S.tab==='reports') await loadDailyReports(); if(S.tab==='pest' && S.pestSchedLoaded) await loadPestSched(); if(S.tab==='home' && ['admin','opm'].includes(S.profile.role)) await loadPestHome(); render(); });
   const mts=document.getElementById('mobile-tab-select'); if(mts) mts.onchange=async e=>{ S.tab=e.target.value; if(S.tab==='verify'){ try{ await loadVerify(); }catch(x){} } render(); };
   const lb=document.getElementById('logout-btn'); if(lb) lb.onclick=doSignOut;
   document.querySelectorAll('[data-view-photo]').forEach(b=>b.onclick=(e)=>{
@@ -8128,7 +8128,7 @@ document.addEventListener('visibilitychange', async ()=>{
   if(document.visibilityState!=='visible' || !S.session || !S.profile || S.modal) return;
   if(hasUnsavedInput()) return;
   const r = S.profile.role, light=['supervisor','hk_senior_supervisor'].includes(r);
-  if(Date.now()-(S._visAt||0)<(light?45000:180000)) return; S._visAt=Date.now();
+  if(Date.now()-(S._visAt||0)<(light?120000:180000)) return; S._visAt=Date.now();
   await refreshAssignments();
   if(urgentRoles().includes(r)) await loadUrgent();
   if(r==='admin'||r==='opm'){ await loadOrders(); await loadAttEditReqs(); checkPendingExtras(true); }
@@ -8206,7 +8206,8 @@ async function loadRoleData(){
   const wantsOpsData = isMgmt || role==='supervisor';
 
   // كل الجلبات المستقلة عن بعضها بتتنفذ في نفس الوقت بدل ما تستنى بعضها
-  const jobs = { users: dbSelect('profiles') };
+  const _now0=Date.now(), _usersStale=!(S.users&&S.users.length)||_now0-(S._usersAt||0)>900000;
+  const jobs = {}; if(_usersStale) jobs.users = dbSelect('profiles');
   if(distRoles.includes(role)) jobs.sessions = dbSelect('distribution_sessions', { date: S.today });
   if(distRoles.includes(role) || role==='supervisor' || role==='fm_dispatcher') jobs.presence = dbSelect('daily_presence', { date: S.today });
   if(role==='fm_dispatcher'){ jobs.deliveries = dbSelect('delivery_units'); jobs.unitNotes = dbSelect('unit_notes'); }
@@ -8245,7 +8246,7 @@ async function loadRoleData(){
   const results = await Promise.all(keys.map(k=>jobs[k]));
   const data = {}; keys.forEach((k,i)=>data[k]=results[i]);
 
-  S.users = data.users || S.users;
+  if(data.users){ S.users = data.users; S._usersAt = Date.now(); }
   if(data.sessions) S.distSession = data.sessions[0] || null;
   if(data.presence) S.presence = withMoved(data.presence);
   if(data.orders) S.orders = data.orders;
@@ -8263,7 +8264,7 @@ async function loadRoleData(){
   if(data.attEdits) S.attEditReqs = data.attEdits;
 
   if(wantsTasks){ await loadTaskData(); if(!isOpmSvR) await ensureTodayTaskRuns(); }
-  if(['admin','opm','hk_manager','hk_admin','hk_senior_supervisor','supervisor','opm_sv'].includes(role)){ await loadZoneData(); await loadWorkerCounts(); }
+  if(['admin','opm','hk_manager','hk_admin','hk_senior_supervisor','supervisor','opm_sv'].includes(role)){ const _m=fvCairoMin(), _win=(_m>=465&&_m<=615)||(_m>=885&&_m<=1035); if(_win||!(S.hkZones&&S.hkZones.length)||_now0-(S._hkAt||0)>900000||S._hkDay!==S.today){ await loadZoneData(); await loadWorkerCounts(); S._hkAt=Date.now(); S._hkDay=S.today; } }
   if(['admin','opm','hk_manager','hk_admin','opm_sv'].includes(role)) await loadOpmReviews();
   if(['admin','opm','opm_sv'].includes(role)) await loadOpmDue();
   if(role==='opm_sv') await loadOpmDaily();
@@ -8272,6 +8273,7 @@ async function loadRoleData(){
   if(['admin','opm','fm_dispatcher','supervisor','hk_manager','hk_admin','hk_senior_supervisor','pest_sv','waste_sv'].includes(role)) await loadEmergencies();
   if(isMgmt || isSvcSV(role) || isOpmSvR) await loadSvcData();
   if(isMgmt) await loadPestHome();
+  S._fullAt=Date.now();
   checkPendingExtras(false);
 }
 
@@ -8610,7 +8612,7 @@ ZW.hooks.onOnline=async()=>{
       else{ S.session=null; S.profile=null; S.authError='سجّل دخول تاني عشان يتم رفع شغلك المحفوظ'; render(); return; }
     }catch(e){}
   }
-  zwRefresh();
+  if(Date.now()-(S._fullAt||0)>300000) zwRefresh();
 };
 (async function init(){
   if(configMissing()){ render(); return; }
