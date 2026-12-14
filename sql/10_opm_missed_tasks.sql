@@ -61,8 +61,8 @@ begin
   -- 3a) closed-window guard: let the OPM reopen pass (flag is set inside opm_sv_decide)
   select pg_get_functiondef('public.guard_closed_task_run()'::regprocedure) into d;
   if position('app.opm_reopen' in d) = 0 then
-    if position(E'begin\n' in d) = 0 then raise exception 'guard_closed_task_run: begin not found'; end if;
-    d := regexp_replace(d, E'begin\n', E'begin\n  if current_setting(''app.opm_reopen'', true) = ''1'' then return new; end if;\n', '');
+    if d !~* '\mbegin\M' then raise exception 'guard_closed_task_run: begin not found'; end if;
+    d := regexp_replace(d, '\mbegin\M', E'begin\n  if current_setting(''app.opm_reopen'', true) = ''1'' then return new; end if;\n', 'i');
     execute d;
   end if;
 
@@ -85,10 +85,10 @@ begin
   -- 3c) opm_sv_decide: new kind task_missed + 30-minute texts
   select pg_get_functiondef('public.opm_sv_decide(text,text,text,text,jsonb)'::regprocedure) into d;
   if position('task_missed' in d) = 0 then
-    if position(E'declare\n' in d) = 0 then raise exception 'opm_sv_decide: declare not found'; end if;
-    if position(E'  elsif p_kind = ''pest'' then' in d) = 0 then raise exception 'opm_sv_decide: pest branch not found'; end if;
-    d := regexp_replace(d, E'declare\n', E'declare\n  v_pid uuid;\n', '');
-    d := replace(d, E'  elsif p_kind = ''pest'' then', $b$  elsif p_kind = 'task_missed' then
+    if d !~* '\mdeclare\M' then raise exception 'opm_sv_decide: declare not found'; end if;
+    if d !~* 'elsif\s+p_kind\s*=\s*''pest''\s+then' then raise exception 'opm_sv_decide: pest branch not found'; end if;
+    d := regexp_replace(d, '\mdeclare\M', E'declare\n  v_pid uuid;', 'i');
+    d := regexp_replace(d, 'elsif\s+p_kind\s*=\s*''pest''\s+then', $b$  elsif p_kind = 'task_missed' then
     select * into v_run from public.task_runs where id = p_ref; if not found then raise exception 'task not found'; end if;
     select * into v_list from public.task_lists where id = v_run.list_id;
     v_date := v_run.date; v_title := v_list.name;
@@ -109,7 +109,7 @@ begin
         v_status := 'rejected';
       end if;
     end if;
-  elsif p_kind = 'pest' then$b$);
+  elsif p_kind = 'pest' then$b$, 'i');
     d := replace(replace(d, 'معاك 15 دقيقة زيادة', 'معاك 30 دقيقة'), 'معاك 15 دقيقة', 'معاك 30 دقيقة');
     execute d;
   end if;
