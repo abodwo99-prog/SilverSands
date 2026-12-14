@@ -2984,14 +2984,30 @@ function bindOpmExtend(){
     toast('اتزوّد الوقت واتفتحت للسنيور — مشرف OPM جاله إشعار للعلم بس',true); render();
   };
 }
+/* تعليق وصور مشرف OPM لما يرفض مهمة: بتظهر للمشرف والمشرف الأول عشان يشتغلوا عليها (الصور بتتحمل مرة واحدة لكل مهمة مرفوضة) */
+function opmRejBlock(run){
+  if(!run || run.review_status!=='rejected' || run.supervisor_marked_done || !String(run.review_note||'').startsWith('مشرف OPM')) return '';
+  const c=(S.opmRejCache=S.opmRejCache||{}), k=run.id;
+  if(!c[k]){ c[k]={photos:[]};
+    sb.from('opm_reviews').select('photos').eq('ref_id',k).in('kind',['task','task_missed']).eq('status','returned').order('decided_at',{ascending:false}).limit(1)
+      .then(r=>{ const ph=(r&&r.data&&r.data[0]&&Array.isArray(r.data[0].photos))?r.data[0].photos:[]; if(ph.length){ c[k]={photos:ph}; render(); } }).catch(()=>{}); }
+  const ph=c[k].photos||[], note=String(run.review_note||'').replace(/^مشرف OPM:\s*/,'');
+  return `<div style="background:var(--coral-light);border:1px solid var(--coral);border-radius:10px;padding:10px 12px;margin-bottom:8px;line-height:1.8;">
+    <div style="font-weight:900;color:var(--coral);font-size:13px;">🔓 مشرف OPM رفض المهمة دي وطلب شغل عليها</div>
+    <div style="font-size:13px;color:var(--text);margin-top:4px;">تعليقه: ${esc(note||'—')}</div>
+    ${ph.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${ph.map((x,i)=>`<img src="${esc(x)}" data-opm-rimg="${esc(k)}|${i}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line);">`).join('')}</div>`:''}</div>`;
+}
+function bindOpmRejImgs(){
+  document.querySelectorAll('[data-opm-rimg]').forEach(i=>i.onclick=()=>{ const [k,n]=i.dataset.opmRimg.split('|'); const src=(((S.opmRejCache||{})[k]||{}).photos||[])[+n]; if(src){ S.modal={ type:'viewPhoto', src, title:'صورة مشرف OPM', back:(S.modal&&S.modal.type!=='viewPhoto')?S.modal:null }; render(); } });
+}
 function renderOpmReject(){
   const m=S.modal; if(!m.photos) m.photos=[];
   return modalWrap('رفض — '+m.title, `
     <div class="form-row"><label>سبب الرفض (إلزامي)</label><textarea id="opr-note" rows="3" placeholder="اكتب السبب">${esc(m.note||'')}</textarea></div>
-    <div class="form-row"><label>صور (اختياري — لحد 3)</label>
+    <div class="form-row"><label>صور (اختياري — لحد 5، وبتتمسح آخر اليوم)</label>
       <label class="ghost-btn file-btn" style="display:block;text-align:center;">${ICON.camera()} إضافة صورة<input type="file" accept="image/*" capture="environment" id="opr-photo"></label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${m.photos.map((ph,i)=>`<div style="position:relative;"><img src="${ph}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;"><button data-opr-rm="${i}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border:0;border-radius:50%;background:#d64545;color:#fff;cursor:pointer;">✕</button></div>`).join('')}</div></div>
-    <p style="font-size:12px;color:var(--text-dim);line-height:1.8;">${m.kind==='task_missed'?'المهمة بتتفتح تاني نص ساعة (30 دقيقة) ويوصل إشعار للمشرف والمشرف الأول وللإدارة. لو اتقفلت بالوقت تاني من غير حل بتتخصم ضعف. لو اتقفلت صح الخصم بيتلغي.':m.kind==='task'?'مهمة النهارده بترجع للمشرف الأول ويتفتحله 30 دقيقة (ولو اتقفلت تاني بالوقت بدون حل بتتخصم ضعف) (حتى لو وقتها خلص) ويوصله إشعار بسبب الرفض. لو المهمة من يوم فات بتتقفل مرفوضة نهائي وبتتخصم من الـ KPI ويوصل إشعار للإدارة والـ OPM.':'بترجع للفني/إداري الحضور يصلّح ويعيد التسليم، ويوصله إشعار بسبب الرفض.'}</p>
+    <p style="font-size:12px;color:var(--text-dim);line-height:1.8;">${['task','task_missed'].includes(m.kind)?'<b>سبب الرفض وصورك بيظهروا للمشرف والمشرف الأول جوه المهمة عشان يشتغلوا عليها (الصور بتتمسح آخر اليوم).</b><br>':''}${m.kind==='task_missed'?'المهمة بتتفتح تاني نص ساعة (30 دقيقة) ويوصل إشعار للمشرف والمشرف الأول وللإدارة. لو اتقفلت بالوقت تاني من غير حل بتتخصم ضعف. لو اتقفلت صح الخصم بيتلغي.':m.kind==='task'?'مهمة النهارده بترجع للمشرف الأول ويتفتحله 30 دقيقة (ولو اتقفلت تاني بالوقت بدون حل بتتخصم ضعف) (حتى لو وقتها خلص) ويوصله إشعار بسبب الرفض. لو المهمة من يوم فات بتتقفل مرفوضة نهائي وبتتخصم من الـ KPI ويوصل إشعار للإدارة والـ OPM.':'بترجع للفني/إداري الحضور يصلّح ويعيد التسليم، ويوصله إشعار بسبب الرفض.'}</p>
     <button class="primary-btn danger" style="width:100%;justify-content:center;" id="opr-go">❌ تأكيد الرفض</button>`);
 }
 function bindOpmSv(){
@@ -3001,7 +3017,7 @@ function bindOpmSv(){
 }
 function bindOpmReject(){
   const go=document.getElementById('opr-go'); if(!go) return; const m=S.modal;
-  const ph=document.getElementById('opr-photo'); if(ph) ph.onchange=async()=>{ const f=ph.files&&ph.files[0]; if(!f) return; if((m.photos||[]).length>=3){ toast('لحد 3 صور',false); return; } const d=await compressImage(f,1000,0.6); if(d){ m.note=document.getElementById('opr-note').value; m.photos.push(d); render(); } };
+  const ph=document.getElementById('opr-photo'); if(ph) ph.onchange=async()=>{ const f=ph.files&&ph.files[0]; if(!f) return; if((m.photos||[]).length>=5){ toast('لحد 5 صور',false); return; } const d=await compressImage(f,1000,0.6); if(d){ m.note=document.getElementById('opr-note').value; m.photos.push(d); render(); } };
   document.querySelectorAll('[data-opr-rm]').forEach(b=>b.onclick=()=>{ m.note=document.getElementById('opr-note').value; m.photos.splice(+b.dataset.oprRm,1); render(); });
   go.onclick=async()=>{ const note=document.getElementById('opr-note').value.trim(); if(!note){ toast('اكتب سبب الرفض',false); return; } go.disabled=true; const ok=await opmDecide(m.kind,m.ref,'reject',note,m.photos); if(ok){ S.modal=null; render(); } else go.disabled=false; };
 }
@@ -4616,7 +4632,7 @@ function renderSupTaskLists(shift){
     return `<details class="card" data-tsup-open="${l.id}" ${S.openTaskSup.has(l.id)?'open':''} style="margin-bottom:10px;${rejected?'border-color:var(--coral);':''}">
       <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span><b>${esc(l.name)}</b>${z?` <span class="tag-shift both">${esc(z.name)}</span>`:''}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${taskTimerHtml(l)}<span style="font-size:12px;color:var(--text-dim);">${done}/${total}</span>${taskRunBadge(run)}</span></summary>
       <div style="margin-top:10px;">
-        ${rejected?`<div style="background:var(--coral-light);color:var(--coral);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:8px;line-height:1.7;">⚠️ المشرف الأول رجّعها لإعادة الفحص${run.review_note?': '+esc(run.review_note):''}</div>`:''}
+        ${rejected?(String(run.review_note||'').startsWith('مشرف OPM')?opmRejBlock(run):`<div style="background:var(--coral-light);color:var(--coral);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:8px;line-height:1.7;">⚠️ المشرف الأول رجّعها لإعادة الفحص${run.review_note?': '+esc(run.review_note):''}</div>`):''}
         ${(!winOpen && !locked)?`<div style="background:var(--amber-light);color:var(--amber);border-radius:9px;padding:8px 12px;font-size:12.5px;margin-bottom:8px;">${w.state==='before'?'القائمة لسه ما فتحتش — هتفتح الساعة '+esc(l.open_time||''):'القائمة اتقفلت'}</div>`:''}
         ${items.length? items.map(it=>{ const ok=taskItemDone(run,it.id); return `<label style="display:flex;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px dashed var(--line);${ok?'background:var(--mint-light);':''}"><input type="checkbox" data-ti-check="${run.id}|${it.id}" ${ok?'checked':''} ${frozen?'disabled':''} style="width:20px;height:20px;flex-shrink:0;"><span style="flex:1;font-size:13.5px;${ok?'color:var(--text-dim);text-decoration:line-through;':''}">${esc(it.name)}</span></label>`; }).join('') : '<p style="color:var(--text-dim);font-size:13px;">القائمة لسه فاضية.</p>'}
         ${taskWhoHtml(run)}
@@ -5127,7 +5143,7 @@ function renderApprovalCard(l){
   return `<div class="card" style="margin:0;${marked&&!isDone?'border-color:var(--mint);':''}">
     <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;"><b style="font-size:13px;">${esc(l.name)}</b><span><span class="tag-shift ${l.shift||'both'}">${SHIFT_LABEL[l.shift||'both']}</span>${z?` <span class="tag-shift both">${esc(z.name)}</span>`:''}</span></div>
     <div style="margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--text-dim);">البنود المنجزة: ${p.done}/${p.total} ${taskTimerHtml(l)}</div>
-    <div style="margin-bottom:6px;">${taskRunBadge(run)}${(run.review_status==='rejected'&&!marked&&!isDone)?' <span class="badge postponed"><span class="dot"></span>اترجعت لإعادة الفحص'+(run.rework_count?' ('+run.rework_count+')':'')+'</span>':''}</div>
+    ${opmRejBlock(run)}<div style="margin-bottom:6px;">${taskRunBadge(run)}${(run.review_status==='rejected'&&!marked&&!isDone)?' <span class="badge postponed"><span class="dot"></span>اترجعت لإعادة الفحص'+(run.rework_count?' ('+run.rework_count+')':'')+'</span>':''}</div>
     ${taskWhoHtml(run)}
     <details data-trev-open="${l.id}" ${S.openTaskRev.has(l.id)?'open':''} style="margin:8px 0;"><summary style="cursor:pointer;font-size:12.5px;color:var(--mint);font-weight:700;">مراجعة البنود اللي اتنفذت (${p.done}/${p.total})</summary><div style="margin-top:6px;">${itemsHtml||'<span style="font-size:12px;color:var(--text-dim);">لا توجد بنود</span>'}</div></details>
     ${isDone? `<button class="primary-btn" style="width:100%;justify-content:center;" disabled>${ICON.check(14)} معتمدة</button>`
@@ -7825,6 +7841,7 @@ function bindModalEvents(){
   bindClientEdit();
   bindOpmReject();
   bindOpmExtend();
+  bindOpmRejImgs();
   chgGlow();
   const addKpiBtn=document.getElementById('add-kpi-btn');
   if(document.getElementById('kpi-auto-note')) bindKpiAuto(!!addKpiBtn);
