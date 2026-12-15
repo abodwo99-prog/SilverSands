@@ -3000,6 +3000,15 @@ function opmRejBlock(run){
     <div style="font-size:13px;color:var(--text);margin-top:4px;">تعليقه: ${esc(rv.note||'—')}</div>
     ${ph.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${ph.map((x,i)=>`<img src="${esc(x)}" data-opm-rimg="${esc(k)}|${i}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line);">`).join('')}</div>`:''}</div>`;
 }
+function opmLogPhotos(x){
+  if(!x||x.status!=='returned'||!['task','task_missed'].includes(x.kind)||x.date!==S.today) return '';
+  const c=(S.opmRejCache=S.opmRejCache||{}), k=x.ref_id;
+  if(!c[k]){ c[k]={photos:[]};
+    sb.from('opm_reviews').select('photos').eq('id',x.id).limit(1)
+      .then(r=>{ const ph=(r&&r.data&&r.data[0]&&Array.isArray(r.data[0].photos))?r.data[0].photos:[]; if(ph.length){ c[k]={photos:ph}; render(); } }).catch(()=>{}); }
+  const ph=c[k].photos||[]; if(!ph.length) return '';
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${ph.map((u,i)=>`<img src="${esc(u)}" data-opm-rimg="${esc(k)}|${i}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line);">`).join('')}</div>`;
+}
 function bindOpmRejImgs(){
   document.querySelectorAll('[data-opm-rimg]').forEach(i=>i.onclick=()=>{ const [k,n]=i.dataset.opmRimg.split('|'); const src=(((S.opmRejCache||{})[k]||{}).photos||[])[+n]; if(src){ S.modal={ type:'viewPhoto', src, title:'صورة مشرف OPM', back:(S.modal&&S.modal.type!=='viewPhoto')?S.modal:null }; render(); } });
 }
@@ -4541,7 +4550,7 @@ function taskAdminParts(l){
         <span><b style="font-size:14.5px;">${esc(l.name)}</b> <span class="tag-shift ${l.shift||'both'}">${SHIFT_LABEL[l.shift||'both']}</span> <span class="tag-shift both">${esc(taskFreqText(l))}</span> ${taskWindowText(l)} ${(zoneOfList(l.id)?`<span class="tag-shift both">${esc(zoneOfList(l.id).name)}</span>`:'')}</span>
         <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:12px;color:var(--text-dim);">${total} بند${taskDueToday(l)?' · اليوم '+done+'/'+total:''}</span>${l.active===false?'<span class="badge pending"><span class="dot"></span>موقوفة</span>':(taskDueToday(l)?taskRunBadge(run):'<span class="badge pending"><span class="dot"></span>مش مجدولة النهاردة</span>')}</span>
 `, body:`
-        ${taskWhoHtml(run)}
+        ${opmRejBlock(run)}${taskWhoHtml(run)}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
           <button class="ghost-btn" data-tl-qr="${l.id}">${ICON.qr(13)} كود QR</button>
           <button class="ghost-btn" data-tl-edit="${l.id}">تعديل (الاسم / الوردية / التكرار)</button>
@@ -5765,7 +5774,7 @@ function renderOpmLog(){
   ${waiting.length? waiting.map(d=>`<div class="card" style="margin-bottom:8px;padding:12px;font-size:13px;"><b>${esc(d.title||KL[d.kind]||d.kind)}</b><div style="color:var(--text-dim);font-size:12.5px;margin-top:3px;line-height:1.8;">${esc(d.body||'')}<br><span data-opm-due="${esc(d.due_at)}" style="color:var(--amber);font-weight:800;">⏱ المهلة لحد ${esc(T(d.due_at))} — لو عدّت بتظهر فوق ليك ولـOPM</span></div></div>`).join('') : '<div class="card" style="margin-bottom:12px;color:var(--text-dim);font-size:13px;">مفيش حاجة عند مشرف OPM دلوقتي.</div>'}
   <div class="section-title"><h2>اللي اتعمل (${rowsAll.length})</h2></div>
   ${Object.keys(days).sort().reverse().map(k=>`<div style="font-weight:900;font-size:13px;margin:12px 0 6px;color:var(--text-dim);">${esc(D(k+'T12:00:00Z'))}</div>`+days[k].map(x=>{ const t=sentence(x);
-    return `<div class="card" style="margin-bottom:8px;padding:12px;border-inline-start:4px solid ${t.c};"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="color:${t.c};">${t.t}</b><span style="color:var(--text-dim);font-size:12px;">${esc(T(x.decided_at))}</span></div><div style="font-size:13px;margin-top:4px;line-height:1.9;">${t.s}</div>${x.note?`<div style="margin-top:4px;font-size:12.5px;background:var(--sand,#f3efe6);border-radius:8px;padding:6px 8px;">السبب: ${esc(x.note)}</div>`:''}${(x.kind==='task_reclosed'&&x.date===S.today)?opmExtBtn(x.ref_id,opmLogRef(x)||'مهمة'):''}</div>`; }).join('')).join('') || '<div class="empty-state">مفيش قرارات في المدة دي.</div>'}`;
+    return `<div class="card" style="margin-bottom:8px;padding:12px;border-inline-start:4px solid ${t.c};"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="color:${t.c};">${t.t}</b><span style="color:var(--text-dim);font-size:12px;">${esc(T(x.decided_at))}</span></div><div style="font-size:13px;margin-top:4px;line-height:1.9;">${t.s}</div>${x.note?`<div style="margin-top:4px;font-size:12.5px;background:var(--sand,#f3efe6);border-radius:8px;padding:6px 8px;">السبب: ${esc(x.note)}</div>`:''}${(x.kind==='task_reclosed'&&x.date===S.today)?opmExtBtn(x.ref_id,opmLogRef(x)||'مهمة'):''}${opmLogPhotos(x)}</div>`; }).join('')).join('') || '<div class="empty-state">مفيش قرارات في المدة دي.</div>'}`;
 }
 function bindOpmLog(){
   const g=id=>document.getElementById(id), L=S.opmlog;
