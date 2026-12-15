@@ -2986,15 +2986,18 @@ function bindOpmExtend(){
 }
 /* تعليق وصور مشرف OPM لما يرفض مهمة: بتظهر للمشرف والمشرف الأول عشان يشتغلوا عليها (الصور بتتحمل مرة واحدة لكل مهمة مرفوضة) */
 function opmRejBlock(run){
-  if(!run || run.review_status!=='rejected' || run.supervisor_marked_done || !String(run.review_note||'').startsWith('مشرف OPM')) return '';
+  if(!run) return '';
+  const rv=(S.opmReviews||[]).filter(x=>x.ref_id===run.id&&['task','task_missed'].includes(x.kind)&&x.status==='returned').sort((p,q)=>String(q.decided_at).localeCompare(String(p.decided_at)))[0];
+  if(!rv) return '';
+  const open=run.review_status==='rejected'&&!run.supervisor_marked_done;
   const c=(S.opmRejCache=S.opmRejCache||{}), k=run.id;
-  if(!c[k]){ c[k]={photos:[]};
-    sb.from('opm_reviews').select('photos').eq('ref_id',k).in('kind',['task','task_missed']).eq('status','returned').order('decided_at',{ascending:false}).limit(1)
+  if(!c[k] && rv.date===S.today){ c[k]={photos:[]};
+    sb.from('opm_reviews').select('photos').eq('id',rv.id).limit(1)
       .then(r=>{ const ph=(r&&r.data&&r.data[0]&&Array.isArray(r.data[0].photos))?r.data[0].photos:[]; if(ph.length){ c[k]={photos:ph}; render(); } }).catch(()=>{}); }
-  const ph=c[k].photos||[], note=String(run.review_note||'').replace(/^مشرف OPM:\s*/,'');
+  const ph=(c[k]&&c[k].photos)||[];
   return `<div style="background:var(--coral-light);border:1px solid var(--coral);border-radius:10px;padding:10px 12px;margin-bottom:8px;line-height:1.8;">
-    <div style="font-weight:900;color:var(--coral);font-size:13px;">🔓 مشرف OPM رفض المهمة دي وطلب شغل عليها</div>
-    <div style="font-size:13px;color:var(--text);margin-top:4px;">تعليقه: ${esc(note||'—')}</div>
+    <div style="font-weight:900;color:var(--coral);font-size:13px;">🔓 ${open?'مشرف OPM رفض المهمة دي وطلب شغل عليها':'تعليق مشرف OPM على المهمة دي (اترفضت واتعاد تنفيذها)'}</div>
+    <div style="font-size:13px;color:var(--text);margin-top:4px;">تعليقه: ${esc(rv.note||'—')}</div>
     ${ph.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${ph.map((x,i)=>`<img src="${esc(x)}" data-opm-rimg="${esc(k)}|${i}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line);">`).join('')}</div>`:''}</div>`;
 }
 function bindOpmRejImgs(){
@@ -4632,7 +4635,7 @@ function renderSupTaskLists(shift){
     return `<details class="card" data-tsup-open="${l.id}" ${S.openTaskSup.has(l.id)?'open':''} style="margin-bottom:10px;${rejected?'border-color:var(--coral);':''}">
       <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span><b>${esc(l.name)}</b>${z?` <span class="tag-shift both">${esc(z.name)}</span>`:''}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">${taskTimerHtml(l)}<span style="font-size:12px;color:var(--text-dim);">${done}/${total}</span>${taskRunBadge(run)}</span></summary>
       <div style="margin-top:10px;">
-        ${rejected?(String(run.review_note||'').startsWith('مشرف OPM')?opmRejBlock(run):`<div style="background:var(--coral-light);color:var(--coral);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:8px;line-height:1.7;">⚠️ المشرف الأول رجّعها لإعادة الفحص${run.review_note?': '+esc(run.review_note):''}</div>`):''}
+        ${opmRejBlock(run)}${(rejected&&!String(run.review_note||'').startsWith('مشرف OPM'))?`<div style="background:var(--coral-light);color:var(--coral);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:8px;line-height:1.7;">⚠️ المشرف الأول رجّعها لإعادة الفحص${run.review_note?': '+esc(run.review_note):''}</div>`:''}
         ${(!winOpen && !locked)?`<div style="background:var(--amber-light);color:var(--amber);border-radius:9px;padding:8px 12px;font-size:12.5px;margin-bottom:8px;">${w.state==='before'?'القائمة لسه ما فتحتش — هتفتح الساعة '+esc(l.open_time||''):'القائمة اتقفلت'}</div>`:''}
         ${items.length? items.map(it=>{ const ok=taskItemDone(run,it.id); return `<label style="display:flex;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px dashed var(--line);${ok?'background:var(--mint-light);':''}"><input type="checkbox" data-ti-check="${run.id}|${it.id}" ${ok?'checked':''} ${frozen?'disabled':''} style="width:20px;height:20px;flex-shrink:0;"><span style="flex:1;font-size:13.5px;${ok?'color:var(--text-dim);text-decoration:line-through;':''}">${esc(it.name)}</span></label>`; }).join('') : '<p style="color:var(--text-dim);font-size:13px;">القائمة لسه فاضية.</p>'}
         ${taskWhoHtml(run)}
@@ -8389,6 +8392,8 @@ async function loadRoleData(){
   if(wantsTasks){ await loadTaskData(); if(!isOpmSvR) await ensureTodayTaskRuns(); }
   if(['admin','opm','hk_manager','hk_admin','hk_senior_supervisor','supervisor','opm_sv'].includes(role)){ const _m=fvCairoMin(), _win=(_m>=465&&_m<=615)||(_m>=885&&_m<=1035); if(_win||!(S.hkZones&&S.hkZones.length)||_now0-(S._hkAt||0)>900000||S._hkDay!==S.today){ await loadZoneData(); await loadWorkerCounts(); S._hkAt=Date.now(); S._hkDay=S.today; } }
   if(['admin','opm','hk_manager','hk_admin','opm_sv'].includes(role)) await loadOpmReviews();
+  /* المشرف والمشرف الأول: تعليقات مشرف OPM على مهام النهارده وامبارح بس (استعلام صغير) */
+  if(['supervisor','hk_senior_supervisor'].includes(role)){ try{ const r=await sb.from('opm_reviews').select('id,kind,ref_id,date,status,note,decided_by_name,decided_at').in('kind',['task','task_missed']).eq('status','returned').gte('date',taskDateAgo(1)); if(!r.error) S.opmReviews=r.data||[]; }catch(e){} }
   if(['admin','opm','opm_sv'].includes(role)) await loadOpmDue();
   if(role==='opm_sv') await loadOpmDaily();
   if(role==='admin'||role==='opm') await loadLabor();
@@ -8661,21 +8666,26 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 /* ============================= v5: mobile app-like navigation + card tables ============================= */
 function menuIcon(sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>`; }
 /* =================== عدّادات التغييرات الحمرا جنب التابات (أدمن وOPM بس) =================== */
-const CHG_TAB={ delivery_units:'deliveries', unit_notes:'deliveries', paid_service_orders:'orders', side_service_units:'sideservices', task_lists:'tasks', task_items:'tasks', task_runs:'tasks', task_run_items:'tasks', pest_control_requests:'pest', pest_schedule_rows:'pest', pest_schedule_done:'pest', svc_lists:'facade', svc_items:'facade', facade_works:'facade', waste_removal_jobs:'waste', attendance_records:'attendance', attendance_edit_requests:'attendance', hk_zone_assignments:'distribution', hk_supervisor_assignments:'distribution', hk_labor_distribution:'distribution', hk_worker_counts:'distribution', daily_presence:'distribution', verify_sessions:'verify', verify_checks:'verify', client_violations:'violations', complaints:'complaints', urgent_tasks:'urgent', emergency_alerts:'emergency', suppliers:'suppliers', supplier_kpi:'suppliers', supplier_invoices:'suppliers', profiles:'users', opm_reviews:'opmlog' };
+/* القاعدة: مفيش عدّاد غير لحاجة فعلاً حصلت وتهم الإدارة. بنعدّ العناصر (مش عدد العمليات)، ومن غير حذف ولا عمليات النظام ولا الشغل الروتيني.
+   'i' = إضافة جديدة بس، 'iu' = إضافة أو تحديث */
+const CHG_RULE={ delivery_units:['deliveries','i'], unit_notes:['deliveries','i'], paid_service_orders:['orders','iu'], side_service_units:['sideservices','i'], pest_control_requests:['pest','iu'], pest_schedule_done:['pest','i'], facade_works:['facade','iu'], waste_removal_jobs:['waste','iu'], attendance_edit_requests:['attendance','i'], verify_sessions:['verify','i'], client_violations:['violations','i'], complaints:['complaints','i'], urgent_tasks:['urgent','i'], emergency_alerts:['emergency','i'], supplier_invoices:['suppliers','i'], opm_reviews:['opmlog','i'] };
+const CHG_TAB=Object.fromEntries(Object.entries(CHG_RULE).map(([t,v])=>[t,v[0]]));
+function chgRowTab(r,me){ const q=CHG_RULE[r.table_name]; if(!q||!r.user_id||r.user_id===me) return null; const a=String(r.action||''); if(a==='delete') return null; if(q[1]==='i'&&a!=='insert') return null; return q[0]; }
 S.chg={ rows:[], counts:{}, loaded:false };
 function chgKey(){ return 'zw_chg_seen_'+(S.session&&S.session.user?S.session.user.id:''); }
 function chgSeen(){ try{ const o=JSON.parse(localStorage.getItem(chgKey())||'null'); if(o&&o.init) return o; }catch(e){} const o={ init:new Date().toISOString(), tabs:{} }; try{ localStorage.setItem(chgKey(),JSON.stringify(o)); }catch(e){} return o; }
 function chgOn(){ return !!(S.profile&&isApStaff(S.profile.role)); }
 function chgRecount(){
   const seen=chgSeen(), me=S.session&&S.session.user&&S.session.user.id, c={};
-  (S.chg.rows||[]).forEach(r=>{ const tab=CHG_TAB[r.table_name]; if(!tab||r.user_id===me) return; const since=seen.tabs[tab]||seen.init; if(r.at>since) c[tab]=(c[tab]||0)+1; });
+  const seenRows={};
+  (S.chg.rows||[]).forEach(r=>{ const tab=chgRowTab(r,me); if(!tab) return; const since=seen.tabs[tab]||seen.init; if(r.at<=since) return; const k=r.table_name+'|'+r.row_id; if(seenRows[k]) return; seenRows[k]=1; c[tab]=(c[tab]||0)+1; });
   S.chg.counts=c;
 }
 async function chgLoad(){
   if(!chgOn()||!S.session||document.visibilityState!=='visible') return;
   try{
     const seen=chgSeen(); const times=[seen.init].concat(Object.values(seen.tabs)); const since=times.sort()[0];
-    const {data,error}=await sb.from('audit_log').select('table_name,at,user_id,row_id,row_label,parent_id').gt('at',since).order('at',{ascending:false}).limit(1500);
+    const {data,error}=await sb.from('audit_log').select('table_name,action,at,user_id,row_id,row_label,parent_id').in('table_name',Object.keys(CHG_RULE)).neq('action','delete').gt('at',since).order('at',{ascending:false}).limit(1500);
     if(error) return;
     const sig=(data||[]).length+'|'+((data||[])[0]&&data[0].at); const changed=sig!==S.chg.sig; S.chg.sig=sig;
     S.chg.rows=data||[]; S.chg.loaded=true; chgRecount();
@@ -8685,7 +8695,7 @@ async function chgLoad(){
 /* أول ما أفتح شاشة عليها عدّاد أحمر: العناصر اللي اتغيرت تنوّر برتقالي خفيف مرة واحدة؛ لما أطلع وأرجع تروح */
 function chgFreshFor(tab){
   if(!chgOn()||!tab) return null; const seen=chgSeen(), me=S.session&&S.session.user&&S.session.user.id, since=seen.tabs[tab]||seen.init;
-  const rows=(S.chg.rows||[]).filter(r=>CHG_TAB[r.table_name]===tab&&r.user_id!==me&&r.at>since);
+  const rows=(S.chg.rows||[]).filter(r=>chgRowTab(r,me)===tab&&r.at>since);
   if(!rows.length) return null;
   const ids=new Set(), labels=new Set();
   rows.forEach(r=>{ if(r.row_id) ids.add(String(r.row_id)); if(r.parent_id) ids.add(String(r.parent_id)); const l=String(r.row_label||'').trim(); if(l.length>=2&&l.length<=80) labels.add(l); });
