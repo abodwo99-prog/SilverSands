@@ -1625,9 +1625,9 @@ function navGroups(tabs){
   const inSec=id=>NAV_SECS.find(x=>x.tabs.includes(id));
   const spans=new Set(); tabs.forEach(t=>{ const x=inSec(t[0]); if(x) spans.add(x.k); });
   if(spans.size<2) return null;   // دور بقسم واحد بس: القايمة زي ما هي
-  const top=tabs.filter(t=>!inSec(t[0]));
+  const top=tabs.filter(t=>!inSec(t[0])&&t[0]==='home'), rest=tabs.filter(t=>!inSec(t[0])&&t[0]!=='home');
   const secs=NAV_SECS.map(x=>Object.assign({},x,{ children:x.tabs.map(id=>tabs.find(t=>t[0]===id)).filter(Boolean) })).filter(x=>x.children.length);
-  return { top, secs };
+  return { top, secs, rest };
 }
 function navSecOn(sec){ return sec.children.some(c=>navOn(c[0])); }
 function navSecBadge(sec){ if(!chgOn()) return ''; const n=sec.children.reduce((a,c)=>a+((S.chg.counts[c[0]]||0)),0); return n? `<span class="chg-badge">${n>99?'99+':n}</span>`:''; }
@@ -1635,11 +1635,11 @@ function navTabBtn(sz,sub){ return ([id,label])=>`<button data-tab="${id}" class
 function navSidebarHtml(tabs){
   const g=navGroups(tabs); if(!g) return tabs.map(navTabBtn(16,false)).join('');
   const open=k=>!!(S.navOpen&&S.navOpen[k]);
-  return g.top.map(navTabBtn(16,false)).join('') + g.secs.map(sec=>`<button class="nav-sec${open(sec.k)||navSecOn(sec)&&open(sec.k)?' open':''}${navSecOn(sec)?' on':''}" data-nav-sec="${sec.k}">${ICON[sec.icon]?ICON[sec.icon](16):''}<span data-no-i18n>${esc(sec.label)}</span>${open(sec.k)?'':navSecBadge(sec)}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="nav-sub" style="display:${open(sec.k)?'flex':'none'};">${sec.children.map(navTabBtn(15,true)).join('')}</div>`).join('');
+  return g.top.map(navTabBtn(16,false)).join('') + g.secs.map(sec=>`<button class="nav-sec${open(sec.k)||navSecOn(sec)&&open(sec.k)?' open':''}${navSecOn(sec)?' on':''}" data-nav-sec="${sec.k}">${ICON[sec.icon]?ICON[sec.icon](16):''}<span data-no-i18n>${esc(sec.label)}</span>${open(sec.k)?'':navSecBadge(sec)}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="nav-sub" style="display:${open(sec.k)?'flex':'none'};">${sec.children.map(navTabBtn(15,true)).join('')}</div>`).join('') + g.rest.map(navTabBtn(16,false)).join('');
 }
 function navDrawerHtml(tabs){
   const g=navGroups(tabs); if(!g) return tabs.map(navTabBtn(20,false)).join('');
-  return g.top.map(navTabBtn(20,false)).join('') + g.secs.map(sec=>`<div class="nav-h" data-no-i18n>${esc(sec.label)}</div>${sec.children.map(navTabBtn(20,true)).join('')}`).join('');
+  return g.top.map(navTabBtn(20,false)).join('') + g.secs.map(sec=>`<div class="nav-h" data-no-i18n>${esc(sec.label)}</div>${sec.children.map(navTabBtn(20,true)).join('')}`).join('') + g.rest.map(navTabBtn(20,false)).join('');
 }
 function tabsForRole(role){
   const adminTabs = [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['waste','رفع المخلفات'],['sideservices','الخدمات الجانبية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['attendance','الحضور'],['violations','مخالفات العملاء'],['zones','الزونات'],['complaints','الشكاوى'],['suppliers','ملف الموردين'],['opmlog','مشرفو OPM'],['rfp','طلبات العروض'],['adminpanel','لوحة الإدارة']];
@@ -8783,7 +8783,7 @@ function renderBottomNav(tabs){
       if(sec.children.length===1){ const c=sec.children[0]; b.push(`<button data-tab="${c[0]}" class="${navOn(c[0])?'active':''}">${ICON[sec.icon]?ICON[sec.icon](20):''}<span data-no-i18n>${esc(sec.short)}</span>${chgBadge(c[0])}</button>`); }
       else b.push(`<button data-bn-sec="${sec.k}" class="${navSecOn(sec)?'active':''}">${ICON[sec.icon]?ICON[sec.icon](20):''}<span data-no-i18n>${esc(sec.short)}</span>${navSecBadge(sec)}</button>`);
     });
-    const restOn=g.top.slice(home?1:0).some(t=>navOn(t[0]));
+    const restOn=g.rest.some(t=>navOn(t[0]));
     b.push(`<button id="more-btn" class="${restOn?'active':''}">${menuIcon(20)}<span>المزيد</span></button>`);
     const sheets=g.secs.filter(sec=>sec.children.length>1).map(sec=>`<div class="sec-sheet" id="sec-sheet-${sec.k}"><div class="nav-h" data-no-i18n>${esc(sec.label)}</div>${sec.children.map(navTabBtn(20,true)).join('')}</div>`).join('');
     return `<nav class="bottom-nav">${b.join('')}</nav><div class="sec-sheet-bg" id="sec-sheet-bg"></div>${sheets}`;
