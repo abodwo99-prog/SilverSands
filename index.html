@@ -658,6 +658,23 @@ html[data-theme="light"] .service-card .ring{background:conic-gradient(var(--c) 
 .pill .chg-badge,.ghost-btn .chg-badge{margin-inline-start:6px;}
 @keyframes chgGlow{0%,100%{box-shadow:0 0 0 2px rgba(255,140,40,.55),0 0 10px rgba(255,140,40,.25);}50%{box-shadow:0 0 0 3px rgba(255,140,40,.85),0 0 24px rgba(255,140,40,.55);}}
 .chg-glow{animation:chgGlow 1.6s ease-in-out 4;box-shadow:0 0 0 2px rgba(255,140,40,.55),0 0 12px rgba(255,140,40,.3)!important;background-image:linear-gradient(rgba(255,150,50,.10),rgba(255,150,50,.10));}
+
+/* ===== الأقسام الأربعة في القايمة ===== */
+.sidebar button.nav-sec{margin-top:6px;font-weight:800;color:var(--text);}
+.sidebar button.nav-sec .chev{margin-inline-start:auto;opacity:.6;transition:transform .2s;}
+.sidebar button.nav-sec.open .chev{transform:rotate(-90deg);}
+.sidebar button.nav-sec.on{color:var(--mint);}
+.nav-sub{flex-direction:column;gap:2px;margin:2px 0 4px;padding-inline-start:12px;margin-inline-start:14px;border-inline-start:2px solid var(--line);}
+.sidebar .nav-sub button{padding:8px 10px;font-size:12.5px;}
+.nav-h{font-size:11px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--text-dim);padding:12px 14px 4px;}
+.drawer-list button.nav-sub-btn{margin-inline-start:12px;padding:11px 14px;font-size:13.5px;}
+.sec-sheet-bg{display:none;position:fixed;inset:0;z-index:72;background:rgba(0,0,0,.35);}
+.sec-sheet-bg.open{display:block;}
+.sec-sheet{display:none;position:fixed;inset-inline:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:75;background:var(--solid,var(--paper));border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.4);flex-direction:column;gap:2px;max-height:60vh;overflow-y:auto;}
+.sec-sheet.open{display:flex;}
+.sec-sheet button{display:flex;align-items:center;gap:12px;padding:13px 14px;border:none;background:none;border-radius:13px;font-weight:800;font-size:14px;color:var(--text);text-align:right;}
+.sec-sheet button.active{background:var(--mint-light);color:var(--mint);}
+.bottom-nav button{min-width:0;}
 </style>
 </head>
 <body>
@@ -1582,7 +1599,7 @@ async function loadLabor(){ const r=await dbSelectQuiet('hk_labor_distribution',
 const TAB_ICON = { opmlog:'users', home:'home', deliveries:'keyhand', sideservices:'deskwork', verify:'faceScan', logs:'list', orders:'dollar', pest:'bug', waste:'trash2', tasks:'list', emergency:'alert', qrsheet:'printer', attendance:'idcard', cards:'idcard', violations:'alert', distribution:'users', complaints:'idcard', suppliers:'building', users:'users', reports:'chart', today:'list', myname:'idcard', zones:'pin2', urgent:'alert', rfp:'list', adminpanel:'users' };
 
 /* ===== Admin Panel (admin / OPM): sub-screens grouped under one tab ===== */
-const AP_SUBS=[['zones','الزونات'],['tasks','المهمات المجدولة'],['users','المستخدمون'],['reports','التقارير'],['logs','سجل النشاط'],['myname','بياناتي']];
+const AP_SUBS=[['tasks','المهمات المجدولة'],['users','المستخدمون'],['reports','التقارير'],['logs','سجل النشاط'],['myname','بياناتي']];
 function isApStaff(role){ return role==='admin'||role==='opm'; }
 function isApSub(tab){ return AP_SUBS.some(s=>s[0]===tab); }
 function navOn(id){ return S.tab===id || (id==='adminpanel' && isApStaff(S.profile&&S.profile.role) && isApSub(S.tab)); }
@@ -1597,8 +1614,35 @@ function apSubnav(){
 }
 
 /* ============================= ROLE → TABS ============================= */
+/* ===== الأقسام الأربعة (Housekeeping / Pest control / Facade Operations / Waste Management) ===== */
+const NAV_SECS=[
+  { k:'hk', label:'Housekeeping', short:'HK', icon:'users', tabs:['orders','deliveries','sideservices','verify','distribution','attendance','violations','zones','today','tasks'] },
+  { k:'pest', label:'Pest control', short:'Pest', icon:'bug', tabs:['pest'] },
+  { k:'facade', label:'Facade Operations', short:'Facade', icon:'building', tabs:['facade','fscaff','fverify'] },
+  { k:'waste', label:'Waste Management', short:'Waste', icon:'trash2', tabs:['waste'] }
+];
+function navGroups(tabs){
+  const inSec=id=>NAV_SECS.find(x=>x.tabs.includes(id));
+  const spans=new Set(); tabs.forEach(t=>{ const x=inSec(t[0]); if(x) spans.add(x.k); });
+  if(spans.size<2) return null;   // دور بقسم واحد بس: القايمة زي ما هي
+  const top=tabs.filter(t=>!inSec(t[0]));
+  const secs=NAV_SECS.map(x=>Object.assign({},x,{ children:x.tabs.map(id=>tabs.find(t=>t[0]===id)).filter(Boolean) })).filter(x=>x.children.length);
+  return { top, secs };
+}
+function navSecOn(sec){ return sec.children.some(c=>navOn(c[0])); }
+function navSecBadge(sec){ if(!chgOn()) return ''; const n=sec.children.reduce((a,c)=>a+((S.chg.counts[c[0]]||0)),0); return n? `<span class="chg-badge">${n>99?'99+':n}</span>`:''; }
+function navTabBtn(sz,sub){ return ([id,label])=>`<button data-tab="${id}" class="${navOn(id)?'active':''}${sub?' nav-sub-btn':''}">${ICON[TAB_ICON[id]]?ICON[TAB_ICON[id]](sz):''}<span>${esc(label)}</span>${chgBadge(id)}</button>`; }
+function navSidebarHtml(tabs){
+  const g=navGroups(tabs); if(!g) return tabs.map(navTabBtn(16,false)).join('');
+  const open=k=>!!(S.navOpen&&S.navOpen[k]);
+  return g.top.map(navTabBtn(16,false)).join('') + g.secs.map(sec=>`<button class="nav-sec${open(sec.k)||navSecOn(sec)&&open(sec.k)?' open':''}${navSecOn(sec)?' on':''}" data-nav-sec="${sec.k}">${ICON[sec.icon]?ICON[sec.icon](16):''}<span data-no-i18n>${esc(sec.label)}</span>${open(sec.k)?'':navSecBadge(sec)}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="nav-sub" style="display:${open(sec.k)?'flex':'none'};">${sec.children.map(navTabBtn(15,true)).join('')}</div>`).join('');
+}
+function navDrawerHtml(tabs){
+  const g=navGroups(tabs); if(!g) return tabs.map(navTabBtn(20,false)).join('');
+  return g.top.map(navTabBtn(20,false)).join('') + g.secs.map(sec=>`<div class="nav-h" data-no-i18n>${esc(sec.label)}</div>${sec.children.map(navTabBtn(20,true)).join('')}`).join('');
+}
 function tabsForRole(role){
-  const adminTabs = [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['waste','رفع المخلفات'],['sideservices','الخدمات الجانبية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['attendance','الحضور'],['violations','مخالفات العملاء'],['complaints','الشكاوى'],['suppliers','ملف الموردين'],['opmlog','مشرفو OPM'],['rfp','طلبات العروض'],['adminpanel','لوحة الإدارة']];
+  const adminTabs = [['home','الرئيسية'],['orders','الخدمة المدفوعة'],['deliveries','وحدات التسليمات'],['pest','مكافحة الحشرات'],['waste','رفع المخلفات'],['sideservices','الخدمات الجانبية'],['verify','التحقق من الهوية'],['distribution','التوزيع اليومي'],['attendance','الحضور'],['violations','مخالفات العملاء'],['zones','الزونات'],['complaints','الشكاوى'],['suppliers','ملف الموردين'],['opmlog','مشرفو OPM'],['rfp','طلبات العروض'],['adminpanel','لوحة الإدارة']];
   if(role==='admin') return adminTabs;
   if(role==='opm') return adminTabs; // نفس صلاحيات الإدارة بالظبط
   if(role==='fm_dispatcher') return [['orders','أوردرات الخدمة المدفوعة'],['deliveries','وحدات التسليم اليوم'],['pest','مكافحة الحشرات'],['complaints','الشكاوى']];
@@ -2498,11 +2542,11 @@ function render(){
   if(!S.profile){ app.innerHTML = `<div style="padding:60px;text-align:center;">جارِ التحميل...</div>`; return; }
   const tabs = tabsForRole(S.profile.role);
   if(!S.tab || !allowedTabIds(S.profile.role).includes(S.tab)) S.tab = tabs.length?tabs[0][0]:null;
-  const tabChanged = S._renderedTab!==S.tab; S._renderedTab=S.tab; if(tabChanged){ S.chgFresh=chgFreshFor(S.tab); S.chgScrolled=false; chgMarkSeen(S.tab); }
+  const tabChanged = S._renderedTab!==S.tab; S._renderedTab=S.tab; if(tabChanged){ const _sx=NAV_SECS.find(x=>x.tabs.includes(S.tab)); if(_sx){ S.navOpen=S.navOpen||{}; S.navOpen[_sx.k]=true; } } if(tabChanged){ S.chgFresh=chgFreshFor(S.tab); S.chgScrolled=false; chgMarkSeen(S.tab); }
   app.innerHTML = `
     ${renderTopbar()}
     <div class="shell">
-      <div class="sidebar">${tabs.map(([id,label])=>`<button data-tab="${id}" class="${navOn(id)?'active':''}">${ICON[TAB_ICON[id]]?ICON[TAB_ICON[id]](16):''}<span>${esc(label)}</span>${chgBadge(id)}</button>`).join('')}</div>
+      <div class="sidebar">${navSidebarHtml(tabs)}</div>
       <div class="content${tabChanged?' tab-enter':''}" id="tab-body">${(S.profile.role==='supervisor' && S.tab==='today') ? '' : renderGreeting()+renderPageHead(tabs)}${renderTabBody()}</div>
     </div>
     ${renderBottomNav(tabs)}
@@ -8731,6 +8775,19 @@ function chgBadge(id){
 }
 function startChgPoll(){ if(window.__chgPoll||!chgOn()) return; window.__chgPoll=setInterval(chgLoad,180000); chgLoad(); }
 function renderBottomNav(tabs){
+  const g=navGroups(tabs);
+  if(g){
+    const home=g.top.find(t=>t[0]==='home')||g.top[0];
+    const b=[]; if(home) b.push(`<button data-tab="${home[0]}" class="${navOn(home[0])?'active':''}">${ICON[TAB_ICON[home[0]]]?ICON[TAB_ICON[home[0]]](20):''}<span>${esc(home[1].length>11?home[1].slice(0,10)+'…':home[1])}</span>${chgBadge(home[0])}</button>`);
+    g.secs.forEach(sec=>{
+      if(sec.children.length===1){ const c=sec.children[0]; b.push(`<button data-tab="${c[0]}" class="${navOn(c[0])?'active':''}">${ICON[sec.icon]?ICON[sec.icon](20):''}<span data-no-i18n>${esc(sec.short)}</span>${chgBadge(c[0])}</button>`); }
+      else b.push(`<button data-bn-sec="${sec.k}" class="${navSecOn(sec)?'active':''}">${ICON[sec.icon]?ICON[sec.icon](20):''}<span data-no-i18n>${esc(sec.short)}</span>${navSecBadge(sec)}</button>`);
+    });
+    const restOn=g.top.slice(home?1:0).some(t=>navOn(t[0]));
+    b.push(`<button id="more-btn" class="${restOn?'active':''}">${menuIcon(20)}<span>المزيد</span></button>`);
+    const sheets=g.secs.filter(sec=>sec.children.length>1).map(sec=>`<div class="sec-sheet" id="sec-sheet-${sec.k}"><div class="nav-h" data-no-i18n>${esc(sec.label)}</div>${sec.children.map(navTabBtn(20,true)).join('')}</div>`).join('');
+    return `<nav class="bottom-nav">${b.join('')}</nav><div class="sec-sheet-bg" id="sec-sheet-bg"></div>${sheets}`;
+  }
   const many=tabs.length>5; const primary=many? tabs.slice(0,4) : tabs;
   const short=l=>{ const x=T(l), mx=curLang()==='en'?15:11; return x.length>mx ? x.slice(0,mx-1)+'…' : x; };
   const btn=([id,label])=>`<button data-tab="${id}" class="${navOn(id)?'active':''}">${ICON[TAB_ICON[id]]?ICON[TAB_ICON[id]](20):''}<span>${esc(short(label))}</span>${chgBadge(id)}</button>`;
@@ -8741,7 +8798,7 @@ function renderDrawer(tabs){
   return `<div class="drawer-bg" id="drawer-bg"></div>
   <aside class="drawer" id="drawer">
     <div class="drawer-head"><div><div style="font-weight:900;font-size:15px;">${esc(myName())}</div><div style="font-size:12px;opacity:.85;margin-top:2px;">${esc(ROLE_LABEL[S.profile.role]||'')}</div></div><button id="drawer-close" class="tb-menu" style="display:inline-flex;">✕</button></div>
-    <div class="drawer-list">${tabs.map(([id,label])=>`<button data-tab="${id}" class="${navOn(id)?'active':''}">${ICON[TAB_ICON[id]]?ICON[TAB_ICON[id]](20):''}<span>${esc(label)}</span>${chgBadge(id)}</button>`).join('')}</div>
+    <div class="drawer-list">${navDrawerHtml(tabs)}</div>
     <div class="drawer-foot"><div style="display:flex;gap:10px;justify-content:center;margin-bottom:10px;">${themeBtnHtml('drawer-theme')}${langBtnHtml('drawer-lang')}</div><button class="ghost-btn danger" id="drawer-logout" style="width:100%;justify-content:center;">تسجيل الخروج</button></div>
   </aside>`;
 }
@@ -8753,6 +8810,10 @@ function bindMobileNav(){
   const more=document.getElementById('more-btn'); if(more) more.onclick=open;
   if(bg) bg.onclick=close;
   const dc=document.getElementById('drawer-close'); if(dc) dc.onclick=close;
+  document.querySelectorAll('[data-nav-sec]').forEach(btn=>btn.onclick=()=>{ const k=btn.dataset.navSec; const o=!btn.classList.contains('open'); btn.classList.toggle('open',o); const sub=btn.nextElementSibling; if(sub) sub.style.display=o?'flex':'none'; S.navOpen=S.navOpen||{}; S.navOpen[k]=o; });
+  const sbg=document.getElementById('sec-sheet-bg'); const closeSheets=()=>{ document.querySelectorAll('.sec-sheet.open').forEach(x=>x.classList.remove('open')); if(sbg) sbg.classList.remove('open'); };
+  document.querySelectorAll('[data-bn-sec]').forEach(btn=>btn.onclick=()=>{ const sh=document.getElementById('sec-sheet-'+btn.dataset.bnSec); const was=sh&&sh.classList.contains('open'); closeSheets(); if(sh&&!was){ sh.classList.add('open'); if(sbg) sbg.classList.add('open'); } });
+  if(sbg) sbg.onclick=closeSheets;
   const dl=document.getElementById('drawer-logout'); if(dl) dl.onclick=doSignOut;
   bindToggles();
 }
